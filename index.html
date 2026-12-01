@@ -5,6 +5,10 @@
     <title>Browser Motocross — 3D Мотокросс Симулятор</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <!-- 3D-модель мотоциклов встроена в JS (base64), чтобы грузилась и с GitHub Pages, и при открытии файла с диска -->
+    <script src="models/dirt_bikes.js"></script>
+    <script src="models/rider.js"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:ital,wght@0,600;0,700;1,700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
@@ -132,6 +136,7 @@
 
         <!-- Слева по середине: Играть, Мультиплеер, Настройки -->
         <div class="my-auto flex flex-col gap-3 w-full max-w-xs">
+            <div class="text-[10px] text-slate-400 mb-2">Модель мотоцикла: «Mid poly dirt bike» — <a href="https://sketchfab.com/3d-models/mid-poly-dirt-bike-3009c80ec6cc47fcaad27cf96f2a0822" target="_blank" rel="noopener" class="underline hover:text-sky-300">danilloribeiro</a>, CC BY 4.0 · Модель райдера: «Race driver» — <a href="https://sketchfab.com/3d-models/race-driver-e4e97df9865d466c8359fbb23e757308" target="_blank" rel="noopener" class="underline hover:text-sky-300">BELAZ</a>, CC BY 4.0</div>
             <button id="startGameBtn" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white font-racing text-xl font-bold tracking-wide shadow-xl shadow-blue-600/35 text-left transition cursor-pointer">
                 Играть
             </button>
@@ -287,7 +292,7 @@
                             <span>FOV от 1-го лица</span>
                             <span id="optFov1stVal" class="font-racing text-amber-300">135°</span>
                         </div>
-                        <input id="optFov1st" type="range" min="90" max="155" value="135" class="w-full accent-amber-400 cursor-pointer">
+                        <input id="optFov1st" type="range" min="80" max="140" value="112" class="w-full accent-amber-400 cursor-pointer">
                     </div>
                     <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-700">
                         <div class="flex justify-between text-xs font-semibold text-slate-200 mb-1">
@@ -403,6 +408,18 @@
                 <button id="customBikeTab" class="py-2 rounded-xl bg-slate-800 text-slate-300 font-racing text-sm font-bold">Мотоцикл</button>
             </div>
             <div id="customizationGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-[420px] overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Магазин мотоциклов / трюков -->
+    <div id="shopOverlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md hidden items-center justify-center z-50 p-4">
+        <div class="hud-glass rounded-3xl p-6 max-w-2xl w-full border-2 border-sky-500/50">
+            <div class="flex items-center justify-between mb-1 gap-3">
+                <h2 id="shopTitle" class="font-racing text-2xl font-bold text-white">Магазин</h2>
+                <button id="closeShopBtn" class="px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-xs font-bold">Закрыть</button>
+            </div>
+            <div class="text-xs text-slate-300 mb-4">Монеты: <span id="shopCoinsText" class="font-bold text-amber-300">0</span></div>
+            <div id="shopGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[440px] overflow-y-auto"></div>
         </div>
     </div>
 
@@ -626,7 +643,7 @@
                 Приземление боком.
             </h2>
             <p id="overlaySubtitle" class="text-slate-300 text-sm mb-5">
-                Плавно возвращайте хвост мотоцикла стрелками в зелёную зону перед приземлением на грунт.
+                Отпустите A / D заранее, чтобы байк успел вернуться в линию перед приземлением.
             </p>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6 text-left bg-slate-900/75 p-3.5 rounded-2xl border border-slate-800">
                 <div>
@@ -705,16 +722,14 @@
     <div id="bottomControlsBar" class="fixed bottom-3 left-3 right-3 flex md:hidden items-center justify-between gap-2 pointer-events-none z-10">
         <div class="flex md:hidden items-center justify-between w-full pointer-events-auto px-1">
             <div class="grid grid-cols-3 gap-1">
+                <button data-touch="KeyQ" class="w-11 h-10 rounded-xl hud-glass active:bg-violet-600 flex items-center justify-center text-[10px] font-bold">БОЧ Q</button>
+                <button data-touch="ShiftLeft" class="w-11 h-10 rounded-xl hud-glass active:bg-amber-600 flex items-center justify-center text-[10px] font-bold">ВИЛЛИ</button>
+                <button data-touch="KeyE" class="w-11 h-10 rounded-xl hud-glass active:bg-violet-600 flex items-center justify-center text-[10px] font-bold">БОЧ E</button>
+                <button data-touch="KeyA" class="w-11 h-10 rounded-xl hud-glass active:bg-sky-600 flex items-center justify-center text-[11px] font-bold">◀ A</button>
                 <div></div>
-                <button data-touch="ArrowUp" class="w-11 h-10 rounded-xl hud-glass active:bg-amber-600 flex items-center justify-center text-xs font-bold">ВПЕР</button>
-                <div></div>
-                <button data-touch="ArrowLeft" class="w-11 h-10 rounded-xl hud-glass active:bg-sky-600 flex items-center justify-center text-xs font-bold">ЛЕВ</button>
-                <button data-touch="ArrowDown" class="w-11 h-10 rounded-xl hud-glass active:bg-amber-600 flex items-center justify-center text-xs font-bold">НАЗ</button>
-                <button data-touch="ArrowRight" class="w-11 h-10 rounded-xl hud-glass active:bg-sky-600 flex items-center justify-center text-xs font-bold">ПРАВ</button>
+                <button data-touch="KeyD" class="w-11 h-10 rounded-xl hud-glass active:bg-sky-600 flex items-center justify-center text-[11px] font-bold">D ▶</button>
             </div>
             <div class="flex gap-1.5 items-end">
-                <button data-touch="KeyA" class="w-10 h-11 rounded-xl hud-glass active:bg-blue-600 flex items-center justify-center text-xs font-bold">A</button>
-                <button data-touch="KeyD" class="w-10 h-11 rounded-xl hud-glass active:bg-blue-600 flex items-center justify-center text-xs font-bold">D</button>
                 <button data-touch="Space" class="px-2.5 h-11 rounded-xl hud-glass active:bg-emerald-600 flex items-center justify-center text-[11px] font-bold text-emerald-300">ПРЫЖ</button>
                 <button data-touch="KeyS" class="px-2.5 h-11 rounded-xl hud-glass active:bg-rose-600 flex items-center justify-center text-[11px] font-bold">ТОРМ</button>
                 <button data-touch="KeyW" class="w-14 px-3 h-11 rounded-xl bg-blue-600/90 border border-blue-400 active:bg-blue-500 flex items-center justify-center text-xs font-bold shadow-lg">ГАЗ</button>
@@ -740,13 +755,17 @@
             soundEnabled: false,
             soundVolume: 0.8,
             fov3rd: 78,
-            fov1st: 135,
+            fov1st: 112,
+            fovFixV2: false,
             zoom3rd: 0.82,
             zoom1stOffset: 0.0,
             ownedRiderColors: [],
             ownedBikeColors: [],
             selectedRiderColorId: 'default',
-            selectedBikeColorId: 'default'
+            selectedBikeColorId: 'default',
+            ownedBikes: [],
+            selectedBikeId: 'std125',
+            ownedTrickUpgrades: []
         };
 
         // ==========================================
@@ -756,8 +775,9 @@
         const PERSISTED_SETTING_KEYS = [
             'premiumActive', 'coins', 'replayShowOthers', 'replayShowHud', 'replayShowRagdoll',
             'enableDamage', 'particlesEnabled', 'riderDirtEnabled', 'tireTracksEnabled', 'hudScale',
-            'soundVolume', 'fov3rd', 'fov1st', 'zoom3rd', 'zoom1stOffset',
-            'ownedRiderColors', 'ownedBikeColors', 'selectedRiderColorId', 'selectedBikeColorId'
+            'soundVolume', 'fov3rd', 'fov1st', 'fovFixV2', 'zoom3rd', 'zoom1stOffset',
+            'ownedRiderColors', 'ownedBikeColors', 'selectedRiderColorId', 'selectedBikeColorId',
+            'ownedBikes', 'selectedBikeId', 'ownedTrickUpgrades'
         ];
         let saveTimer = null;
 
@@ -799,6 +819,12 @@
                     if (typeof v === 'number' && Number.isFinite(v)) bestScoresByMap[i] = v;
                 }
             }
+            // Разовая миграция FOV от первого лица на новое значение по умолчанию
+            if (!gameSettings.fovFixV2) {
+                gameSettings.fov1st = 112;
+                gameSettings.fovFixV2 = true;
+            }
+            if (gameSettings.fov1st > 140 || gameSettings.fov1st < 80) gameSettings.fov1st = 112;
         }
 
         const activeToastMessages = new Set();
@@ -815,6 +841,40 @@
             if (prepCoinsEl) {
                 prepCoinsEl.textContent = formattedCoins;
             }
+        }
+
+        // ==========================================
+        // 0.2. КАТАЛОГ МОТОЦИКЛОВ И ПРОКАЧКИ ТРЮКОВ
+        // ==========================================
+        // speed/accel — множители макс. скорости и разгона, air — скорость вращения в воздухе,
+        // land — запас по углам при приземлении (больше = прощает кривые посадки)
+        const BIKE_CATALOG = [
+            { id: 'std125', name: 'Стандарт 125', plate: '125', price: 0, speed: 1.0, accel: 1.0, air: 1.0, land: 1.0, desc: 'Сбалансированный стартовый байк.' },
+            { id: 'free150', name: 'Фристайл 150', plate: '150', price: 12000, speed: 0.97, accel: 1.04, air: 1.22, land: 1.0, desc: 'Лёгкий: быстро крутит сальто и бочки.' },
+            { id: 'mx250', name: 'MX 250F', plate: '250', price: 25000, speed: 1.08, accel: 1.12, air: 1.04, land: 1.0, desc: 'Быстрее и резвее на разгоне.' },
+            { id: 'enduro300', name: 'Эндуро 300', plate: '300', price: 40000, speed: 1.04, accel: 1.08, air: 0.94, land: 1.25, desc: 'Мягкая подвеска прощает кривые посадки.' },
+            { id: 'pro450', name: 'Про 450', plate: '450', price: 80000, speed: 1.18, accel: 1.22, air: 0.92, land: 1.06, desc: 'Максимальная мощь, но тяжёлый в воздухе.' },
+            { id: 'factory', name: 'Заводской 450R', plate: '1', price: 200000, speed: 1.22, accel: 1.28, air: 1.15, land: 1.15, desc: 'Топовый заводской байк. Лучший во всём.' }
+        ];
+        const TRICK_UPGRADES = [
+            { id: 'flip', name: 'Мастер сальто', desc: 'Сальто вращаются быстрее (+10% за уровень).', prices: [3000, 7000, 15000] },
+            { id: 'roll', name: 'Мастер бочки', desc: 'Бочки крутятся быстрее (+10% за уровень).', prices: [3000, 7000, 15000] },
+            { id: 'whip', name: 'Мастер випа', desc: 'Вип заваливается быстрее и глубже (+12% за уровень).', prices: [2500, 6000, 12000] },
+            { id: 'landing', name: 'Мягкая посадка', desc: 'Допустимый угол приземления +5° за уровень.', prices: [4000, 9000, 18000] },
+            { id: 'showman', name: 'Шоумен', desc: 'Очки за воздушные трюки +15% за уровень.', prices: [5000, 12000, 25000] },
+            { id: 'combo', name: 'Комбо-бонус', desc: 'Комбо из нескольких трюков: +20% очков за каждый доп. трюк на уровень.', prices: [8000, 20000] }
+        ];
+
+        function getActiveBike() {
+            const b = BIKE_CATALOG.find(function (x) { return x.id === gameSettings.selectedBikeId; });
+            return b || BIKE_CATALOG[0];
+        }
+        function isBikeOwned(id) {
+            return id === 'std125' || gameSettings.ownedBikes.indexOf(id) !== -1;
+        }
+        function getTrickLevel(id) {
+            const prefix = id + ':';
+            return gameSettings.ownedTrickUpgrades.filter(function (x) { return x.indexOf(prefix) === 0; }).length;
         }
 
         // ==========================================
@@ -1001,15 +1061,32 @@
         sunLight.castShadow = true;
         sunLight.shadow.mapSize.width = 2048;
         sunLight.shadow.mapSize.height = 2048;
-        sunLight.shadow.camera.near = 10;
-        sunLight.shadow.camera.far = 220;
-        const shadowCamSize = 48;
+        sunLight.shadow.camera.near = 1;
+        sunLight.shadow.camera.far = 200;
+        // Квадрат теней 64×64 м; центр сдвигается вперёд по ходу байка (см. updateSunShadow)
+        const shadowCamSize = 32;
         sunLight.shadow.camera.left = -shadowCamSize;
         sunLight.shadow.camera.right = shadowCamSize;
         sunLight.shadow.camera.top = shadowCamSize;
         sunLight.shadow.camera.bottom = -shadowCamSize;
         sunLight.shadow.bias = -0.0005;
+        sunLight.shadow.normalBias = 0.02;
         scene.add(sunLight);
+        const SUN_DIR = new THREE.Vector3(35, 65, 25).normalize();
+        const sunTexel = (shadowCamSize * 2) / 2048;
+        const sunCenterTmp = new THREE.Vector3();
+
+        // Свет и его target каждый кадр следуют за байком. Центр квадрата теней вынесен вперёд
+        // (туда смотрит камера) и привязан к сетке текселей — тени не дрожат и не обрываются у байка.
+        function updateSunShadow() {
+            const fx = Math.sin(state.heading), fz = Math.cos(state.heading);
+            sunCenterTmp.set(state.x + fx * 14, state.y, state.z + fz * 14);
+            sunCenterTmp.x = Math.round(sunCenterTmp.x / sunTexel) * sunTexel;
+            sunCenterTmp.z = Math.round(sunCenterTmp.z / sunTexel) * sunTexel;
+            sunLight.target.position.copy(sunCenterTmp);
+            sunLight.position.copy(sunCenterTmp).addScaledVector(SUN_DIR, 90);
+            sunLight.target.updateMatrixWorld();
+        }
         scene.add(sunLight.target);
 
         // ==========================================
@@ -1631,7 +1708,8 @@
             clearWorldGroup();
 
             scene.background = new THREE.Color(currentMap.skyColor);
-            scene.fog = new THREE.FogExp2(currentMap.fogColor, currentMap.fogDensity);
+            // Туман в цвет неба: край трассы и пустота под ней растворяются на горизонте
+            scene.fog = new THREE.Fog(currentMap.skyColor, 55, Math.min(330, 1.35 / Math.max(0.001, currentMap.fogDensity)));
             hemiLight.color.setHex(currentMap.hemiSky);
             hemiLight.groundColor.setHex(currentMap.hemiGround);
             hemiLight.intensity = currentMap.hemiIntensity;
@@ -2359,6 +2437,12 @@
 
         // Номерной фон с цифрой (canvas-текстура), кэшируется по ключу
         const numberPlateTexCache = {};
+        const bikePlateNumberMats = [];
+        function applyBikePlateNumber() {
+            const tex = getNumberPlateTexture(getActiveBike().plate, 'rgba(0,0,0,0)', '#0f172a');
+            bikePlateNumberMats.forEach(function (m) { m.map = tex; m.needsUpdate = true; });
+            if (typeof applyGlbBikeVariant === 'function') applyGlbBikeVariant();
+        }
         function getNumberPlateTexture(text, bg, fg) {
             const key = text + '|' + bg + '|' + fg;
             if (numberPlateTexCache[key]) return numberPlateTexCache[key];
@@ -2807,6 +2891,7 @@
                         roughness: 0.4
                     })
                 );
+                bikePlateNumberMats.push(numDecal.material);
                 numDecal.position.set(side * 0.0115, 0.0, 0.0);
                 numDecal.rotation.y = side * Math.PI / 2;
                 sidePlate.add(numDecal);
@@ -2954,6 +3039,7 @@
                     roughness: 0.4
                 })
             );
+            bikePlateNumberMats.push(frontNumber.material);
             frontNumber.position.set(0, 0.0, 0.0115);
             frontPlate.add(frontNumber);
 
@@ -3021,7 +3107,8 @@
             chassis.add(riderGroup);
             bikeRig.riderGroup = riderGroup;
 
-            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.72 });
+            const pantsMat = new THREE.MeshStandardMaterial({ color: 0x00379e, roughness: 0.7 });
+            bikeRig.riderPantsMat = pantsMat;
             const bootMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 });
             const bootSoleMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 });
             const jerseyMat = new THREE.MeshStandardMaterial({ color: 0x0044cc, roughness: 0.52 });
@@ -3048,19 +3135,23 @@
             const dirtSpotGeo = new THREE.SphereGeometry(0.022, 6, 6);
 
             function buildDynamicLeg(side) {
-                const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.068, 1, 10), pantsMat);
+                const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.08, 1, 12), pantsMat);
                 thigh.castShadow = true;
                 chassis.add(thigh);
+                // Белая вставка на внешней стороне бедра (как на мотоштанах)
+                const thighPanel = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.62, 0.07), pureWhite);
+                thighPanel.position.set(side * 0.066, 0.02, 0);
+                thigh.add(thighPanel);
 
-                const knee = new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), pureWhite);
+                const knee = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 10), pureWhite);
                 chassis.add(knee);
 
-                const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.054, 1, 10), bootMat);
+                const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.062, 1, 12), bootMat);
                 shin.castShadow = true;
                 chassis.add(shin);
 
                 const bootGroup = new THREE.Group();
-                const bootFoot = new THREE.Mesh(createRoundedBoxGeometry(0.085, 0.065, 0.21, 0.025, 2), bootMat);
+                const bootFoot = new THREE.Mesh(createRoundedBoxGeometry(0.095, 0.075, 0.22, 0.028, 2), bootMat);
                 bootFoot.position.set(0, 0.015, 0.05);
                 bootFoot.castShadow = true;
                 const bootSole = new THREE.Mesh(createRoundedBoxGeometry(0.088, 0.018, 0.215, 0.007, 1), bootSoleMat);
@@ -3141,8 +3232,8 @@
             riderGroup.add(bikeRig.riderTorso);
 
             const torsoMesh = new THREE.Mesh(createRoundedBoxGeometry(0.29, 0.39, 0.17, 0.065, 3), jerseyMat);
-            torsoMesh.position.set(0, 0.20, 0.04);
-            torsoMesh.rotation.x = 0.34;
+            torsoMesh.position.set(0, 0.19, 0.05);
+            torsoMesh.rotation.x = 0.6;
             torsoMesh.castShadow = true;
             bikeRig.riderTorso.add(torsoMesh);
 
@@ -3160,29 +3251,29 @@
             torsoMesh.add(backNumber);
 
             const chestProtector = new THREE.Mesh(createRoundedBoxGeometry(0.25, 0.24, 0.185, 0.05, 2), pureWhite);
-            chestProtector.position.set(0, 0.23, 0.05);
-            chestProtector.rotation.x = 0.34;
+            chestProtector.position.set(0, 0.215, 0.075);
+            chestProtector.rotation.x = 0.6;
             bikeRig.riderTorso.add(chestProtector);
 
             // Шейный корсет (neck brace)
             const neckBrace = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.022, 8, 18), darkRubber);
-            neckBrace.position.set(0, 0.395, 0.11);
-            neckBrace.rotation.x = Math.PI / 2 + 0.3;
+            neckBrace.position.set(0, 0.365, 0.175);
+            neckBrace.rotation.x = Math.PI / 2 + 0.55;
             bikeRig.riderTorso.add(neckBrace);
 
             for (const side of [-1, 1]) {
                 const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 10), jerseyMat);
-                shoulder.position.set(side * 0.175, 0.34, 0.09);
+                shoulder.position.set(side * 0.178, 0.315, 0.15);
                 bikeRig.riderTorso.add(shoulder);
                 const shoulderPad = new THREE.Mesh(new THREE.SphereGeometry(0.062, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), pureWhite);
-                shoulderPad.position.set(side * 0.175, 0.345, 0.09);
+                shoulderPad.position.set(side * 0.178, 0.32, 0.15);
                 bikeRig.riderTorso.add(shoulderPad);
             }
 
-            bikeRig.leftArmUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 1, 10), jerseyMat);
-            bikeRig.leftArmFore = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.038, 1, 10), jerseyMat);
-            bikeRig.rightArmUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.044, 1, 10), jerseyMat);
-            bikeRig.rightArmFore = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.038, 1, 10), jerseyMat);
+            bikeRig.leftArmUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 1, 12), jerseyMat);
+            bikeRig.leftArmFore = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.045, 1, 12), jerseyMat);
+            bikeRig.rightArmUpper = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 1, 12), jerseyMat);
+            bikeRig.rightArmFore = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.045, 1, 12), jerseyMat);
             bikeRig.leftArmUpper.castShadow = true;
             bikeRig.leftArmFore.castShadow = true;
             bikeRig.rightArmUpper.castShadow = true;
@@ -3190,8 +3281,8 @@
             chassis.add(bikeRig.leftArmUpper, bikeRig.leftArmFore, bikeRig.rightArmUpper, bikeRig.rightArmFore);
 
             // Суставы локтей и перчатки (позиционируются в IK, чтобы не было «рубленых» сочленений)
-            const elbowGeo = new THREE.SphereGeometry(0.040, 10, 8);
-            const gloveGeo = createRoundedBoxGeometry(0.055, 0.06, 0.075, 0.022, 2);
+            const elbowGeo = new THREE.SphereGeometry(0.05, 12, 10);
+            const gloveGeo = createRoundedBoxGeometry(0.062, 0.066, 0.08, 0.024, 2);
             bikeRig.leftElbowMesh = new THREE.Mesh(elbowGeo, jerseyMat);
             bikeRig.rightElbowMesh = new THREE.Mesh(elbowGeo, jerseyMat);
             bikeRig.leftGloveMesh = new THREE.Mesh(gloveGeo, gloveMat);
@@ -3201,7 +3292,7 @@
             chassis.add(bikeRig.leftElbowMesh, bikeRig.rightElbowMesh, bikeRig.leftGloveMesh, bikeRig.rightGloveMesh);
 
             bikeRig.riderHead = new THREE.Group();
-            bikeRig.riderHead.position.set(0, 0.45, 0.14);
+            bikeRig.riderHead.position.set(0, 0.42, 0.22);
             bikeRig.riderTorso.add(bikeRig.riderHead);
 
             // Шлем: слегка вытянутая сфера + выступающая челюсть + козырёк
@@ -3249,6 +3340,542 @@
         buildYamahaYZ125Model();
 
         // ==========================================
+        // ВНЕШНЯЯ 3D-МОДЕЛЬ МОТОЦИКЛА
+        // «Mid poly dirt bike» — danilloribeiro, CC BY 4.0
+        // https://sketchfab.com/3d-models/mid-poly-dirt-bike-3009c80ec6cc47fcaad27cf96f2a0822
+        // Если модель не загрузилась — остаётся процедурный байк.
+        // ==========================================
+        const GLB_VARIANT_BY_BIKE = {
+            std125: 'dirt_bikeblue', free150: 'dirt_bike_green', mx250: 'dirt_bike_yellow',
+            enduro300: 'dirt_bike_orange', pro450: 'dirt_bike_red', factory: 'dirt_bike_black'
+        };
+        const GLB_VARIANT_BY_COLOR = {
+            red: 'dirt_bike_red', orange: 'dirt_bike_orange', yellow: 'dirt_bike_yellow', green: 'dirt_bike_green',
+            blue: 'dirt_bikeblue', cyan: 'dirt_bikeblue', white: 'dirt_bike_white', black: 'dirt_bike_black'
+        };
+        let glbBikeScene = null;
+        let glbBike = null;
+        const glbProceduralBikeMeshes = [];
+        const glbTmpV = new THREE.Vector3();
+        const glbTmpQ = new THREE.Quaternion();
+
+        function collectProceduralBikeMeshes() {
+            const riderSet = new Set();
+            [
+                bikeRig.riderGroup,
+                bikeRig.leftArmUpper, bikeRig.leftArmFore, bikeRig.rightArmUpper, bikeRig.rightArmFore,
+                bikeRig.leftElbowMesh, bikeRig.rightElbowMesh, bikeRig.leftGloveMesh, bikeRig.rightGloveMesh,
+                bikeRig.leftThighMesh, bikeRig.leftKneeMesh, bikeRig.leftShinMesh, bikeRig.leftBootGroup,
+                bikeRig.rightThighMesh, bikeRig.rightKneeMesh, bikeRig.rightShinMesh, bikeRig.rightBootGroup
+            ].forEach(function (o) { if (o) o.traverse(function (c) { riderSet.add(c); }); });
+            // Внешние модели (байк и райдер) помечены userData.externalModel — их не прячем,
+            // даже если райдер успел загрузиться раньше байка
+            bikeRig.chassisGroup.traverse(function (c) {
+                if ((c.isMesh || c.isInstancedMesh) && !riderSet.has(c) && !c.userData.externalModel) glbProceduralBikeMeshes.push(c);
+            });
+        }
+
+        function getWantedGlbVariant() {
+            return GLB_VARIANT_BY_COLOR[gameSettings.selectedBikeColorId] ||
+                GLB_VARIANT_BY_BIKE[getActiveBike().id] || 'dirt_bikeblue';
+        }
+
+        // Обходит вершины меша в системе координат шасси — для подгонки руля и сиденья
+        function forEachVertexInChassis(mesh, cb) {
+            const pos = mesh.geometry.attributes.position;
+            mesh.updateMatrixWorld(true);
+            for (let i = 0; i < pos.count; i++) {
+                glbTmpV.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+                bikeRig.chassisGroup.worldToLocal(glbTmpV);
+                cb(glbTmpV);
+            }
+        }
+
+        function findGlbNode(root, prefix) {
+            let r = null;
+            root.traverse(function (o) {
+                if (!r && !o.isMesh && o.name && o.name.indexOf(prefix) === 0) r = o;
+            });
+            return r;
+        }
+        function firstMeshChild(node) {
+            return node ? node.children.find(function (c) { return c.isMesh; }) : null;
+        }
+
+        function applyGlbBikeVariant() {
+            if (!glbBikeScene) return;
+            const name = getWantedGlbVariant();
+            if (glbBike && glbBike.variant === name) return;
+            const src = glbBikeScene.getObjectByName(name);
+            if (!src) return;
+            if (glbBike) bikeRig.chassisGroup.remove(glbBike.wrapper);
+
+            // В файле байки стоят рядом друг с другом — «запекаем» мировую трансформацию варианта
+            const clone = src.clone(true);
+            src.matrixWorld.decompose(clone.position, clone.quaternion, clone.scale);
+            const inner = new THREE.Group();
+            inner.add(clone);
+            const wrapper = new THREE.Group();
+            wrapper.add(inner);
+            clone.traverse(function (o) {
+                o.userData.externalModel = true;
+                if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+            });
+
+            const front = findGlbNode(clone, 'front_wheel');
+            const rear = findGlbNode(clone, 'rear_wheel');
+            const steer = findGlbNode(clone, 'throttle');
+            const body = clone.children.find(function (c) { return c.isMesh; });
+            if (!front || !rear) return;
+
+            // Подгонка: колёса модели совпадают с колёсами физического байка
+            bikeRig.chassisGroup.updateMatrixWorld(true);
+            const tf = new THREE.Vector3(), tr = new THREE.Vector3();
+            bikeRig.frontWheelMesh.getWorldPosition(tf); bikeRig.chassisGroup.worldToLocal(tf);
+            bikeRig.rearWheelMesh.getWorldPosition(tr); bikeRig.chassisGroup.worldToLocal(tr);
+
+            const fw = new THREE.Vector3(), rw = new THREE.Vector3();
+            wrapper.updateMatrixWorld(true);
+            front.getWorldPosition(fw); rear.getWorldPosition(rw);
+            const dg = fw.clone().sub(rw), dt = tf.clone().sub(tr);
+            const yaw = Math.atan2(dt.x, dt.z) - Math.atan2(dg.x, dg.z);
+            const sc = Math.hypot(dt.x, dt.z) / Math.max(1e-6, Math.hypot(dg.x, dg.z));
+            inner.rotation.y = yaw;
+            inner.scale.setScalar(sc);
+            wrapper.updateMatrixWorld(true);
+            front.getWorldPosition(fw); rear.getWorldPosition(rw);
+
+            const wheelBox = new THREE.Box3().setFromObject(firstMeshChild(front) || front);
+            const glbWheelR = (wheelBox.max.y - wheelBox.min.y) / 2;
+            const procWheelR = 0.30;
+            const midG = fw.clone().add(rw).multiplyScalar(0.5);
+            const midT = tf.clone().add(tr).multiplyScalar(0.5);
+            inner.position.set(midT.x - midG.x, (midT.y - procWheelR) - (midG.y - glbWheelR), midT.z - midG.z);
+
+            bikeRig.chassisGroup.add(wrapper);
+            wrapper.updateMatrixWorld(true);
+            glbProceduralBikeMeshes.forEach(function (m) { m.layers.set(1); });
+
+            // Ось руления в системе координат родителя руля
+            let steerAxis = null, steerBaseQ = null;
+            if (steer && steer.parent) {
+                steer.parent.getWorldQuaternion(glbTmpQ);
+                const chassisQ = new THREE.Quaternion();
+                bikeRig.chassisGroup.getWorldQuaternion(chassisQ);
+                steerAxis = new THREE.Vector3(0, 1, 0).applyQuaternion(chassisQ).applyQuaternion(glbTmpQ.invert()).normalize();
+                steerBaseQ = steer.quaternion.clone();
+            }
+
+            glbBike = {
+                wrapper: wrapper, front: front, rear: rear, steer: steer, variant: name,
+                spinSign: Math.cos(yaw) >= 0 ? 1 : -1,
+                spinRatio: procWheelR / Math.max(0.05, glbWheelR),
+                steerAxis: steerAxis, steerBaseQ: steerBaseQ
+            };
+
+            fitRiderToGlbBike(steer, body);
+        }
+
+        function fitRiderToGlbBike(steer, body) {
+            // Грипсы: крайние точки руля по X
+            const barMesh = firstMeshChild(steer);
+            if (barMesh) {
+                const left = new THREE.Vector3(Infinity, 0, 0), right = new THREE.Vector3(-Infinity, 0, 0);
+                forEachVertexInChassis(barMesh, function (v) {
+                    if (v.x < left.x) left.copy(v);
+                    if (v.x > right.x) right.copy(v);
+                });
+                [[bikeRig.leftGripAnchor, left], [bikeRig.rightGripAnchor, right]].forEach(function (pair) {
+                    const target = pair[1].clone();
+                    target.x *= 0.9; // перчатка чуть внутрь от торца руля
+                    bikeRig.chassisGroup.localToWorld(target);
+                    pair[0].parent.worldToLocal(target);
+                    pair[0].position.copy(target);
+                });
+            }
+            // Сиденье: самая высокая точка корпуса в зоне сиденья
+            if (body) {
+                let seatTop = -Infinity;
+                forEachVertexInChassis(body, function (v) {
+                    if (Math.abs(v.x) < 0.07 && v.z > -0.4 && v.z < 0.0 && v.y > seatTop) seatTop = v.y;
+                });
+                if (Number.isFinite(seatTop)) bikeRig.riderGroup.position.y = seatTop + 0.0075;
+            }
+        }
+
+        function updateGlbBikeAnimation(wheelRotDelta) {
+            if (!glbBike) return;
+            const d = wheelRotDelta * glbBike.spinRatio * glbBike.spinSign;
+            glbBike.front.rotation.x += d;
+            glbBike.rear.rotation.x += d;
+            if (glbBike.steer && glbBike.steerAxis) {
+                glbTmpQ.setFromAxisAngle(glbBike.steerAxis, bikeRig.frontSteerGroup.rotation.y);
+                glbBike.steer.quaternion.copy(glbBike.steerBaseQ).premultiply(glbTmpQ);
+            }
+        }
+
+
+        // ==========================================
+        // ВНЕШНЯЯ МОДЕЛЬ РАЙДЕРА (со скелетом)
+        // «Race driver» — BELAZ, CC BY 4.0
+        // https://sketchfab.com/3d-models/race-driver-e4e97df9865d466c8359fbb23e757308
+        // Позу задаёт невидимый процедурный гонщик (IK рук/ног), а при падении — физика рагдолла.
+        // ==========================================
+        const riderAvatar = {
+            ready: false, root: null, model: null, b: {}, rest: [], scale: 1,
+            leftSign: 1, headMeshes: [], tintMats: [], inWorld: false
+        };
+        const avV1 = new THREE.Vector3(), avV2 = new THREE.Vector3(), avV3 = new THREE.Vector3();
+        const avP = new THREE.Vector3(), avT = new THREE.Vector3(), avPole = new THREE.Vector3();
+        const avQ1 = new THREE.Quaternion(), avQ2 = new THREE.Quaternion(), avQ3 = new THREE.Quaternion();
+        const avMid = new THREE.Vector3(), avDir = new THREE.Vector3();
+
+        function avBone(model, base) {
+            let r = null;
+            model.traverse(function (o) {
+                if (!r && o.isBone && (o.name === base || o.name.indexOf(base + '_') === 0)) r = o;
+            });
+            return r;
+        }
+
+        // Поворачивает кость так, чтобы дочерняя кость смотрела на targetWorld
+        function avAim(bone, child, targetWorld) {
+            if (!bone || !child) return;
+            bone.getWorldPosition(avP);
+            child.getWorldPosition(avV1);
+            avV1.sub(avP);
+            avV2.copy(targetWorld).sub(avP);
+            if (avV1.lengthSq() < 1e-10 || avV2.lengthSq() < 1e-10) return;
+            avV1.normalize();
+            avV2.normalize();
+            avQ1.setFromUnitVectors(avV1, avV2);
+            bone.getWorldQuaternion(avQ2);
+            avQ2.premultiply(avQ1);
+            bone.parent.getWorldQuaternion(avQ3);
+            bone.quaternion.copy(avQ3.invert().multiply(avQ2));
+            bone.updateMatrixWorld(true);
+        }
+
+        // Двухзвенный IK: где должен быть локоть/колено, чтобы кисть/стопа попала в цель
+        function avTwoBone(rootPos, targetPos, len1, len2, poleDir, out) {
+            avDir.copy(targetPos).sub(rootPos);
+            let d = avDir.length();
+            if (d < 1e-5) { out.copy(rootPos); return; }
+            avDir.divideScalar(d);
+            d = Math.min(d, (len1 + len2) * 0.999);
+            const a = (len1 * len1 - len2 * len2 + d * d) / (2 * d);
+            const h = Math.sqrt(Math.max(0, len1 * len1 - a * a));
+            avPole.copy(poleDir).addScaledVector(avDir, -poleDir.dot(avDir));
+            if (avPole.lengthSq() < 1e-8) avPole.set(0, 1, 0);
+            avPole.normalize();
+            out.copy(rootPos).addScaledVector(avDir, a).addScaledVector(avPole, h);
+        }
+
+        function avDist(a, b) {
+            a.getWorldPosition(avV1);
+            b.getWorldPosition(avV2);
+            return avV1.distanceTo(avV2);
+        }
+
+        function avRestorePose() {
+            for (let i = 0; i < riderAvatar.rest.length; i++) {
+                const r = riderAvatar.rest[i];
+                r.bone.quaternion.copy(r.q);
+                r.bone.position.copy(r.p);
+            }
+            riderAvatar.root.updateMatrixWorld(true);
+        }
+
+        function avSide(procSign) {
+            return procSign === riderAvatar.leftSign ? 'L' : 'R';
+        }
+
+        function setupRiderAvatar(gltf) {
+            const model = gltf.scene;
+            const root = new THREE.Group();
+            root.add(model);
+            model.traverse(function (o) { o.userData.externalModel = true; });
+            const b = {
+                hips: avBone(model, 'Hips'), spine: avBone(model, 'Spine'),
+                neck: avBone(model, 'Neck'), head: avBone(model, 'Head'),
+                Larm: avBone(model, 'LeftArm'), Lfore: avBone(model, 'LeftForeArm'), Lhand: avBone(model, 'LeftHand'),
+                Rarm: avBone(model, 'RightArm'), Rfore: avBone(model, 'RightForeArm'), Rhand: avBone(model, 'RightHand'),
+                Lup: avBone(model, 'LeftUpLeg'), Lleg: avBone(model, 'LeftLeg'), Lfoot: avBone(model, 'LeftFoot'), Ltoe: avBone(model, 'LeftToeBase'),
+                Rup: avBone(model, 'RightUpLeg'), Rleg: avBone(model, 'RightLeg'), Rfoot: avBone(model, 'RightFoot'), Rtoe: avBone(model, 'RightToeBase')
+            };
+            // Фаланги пальцев (по 3 на палец) для обхвата грипсы
+            ['Left', 'Right'].forEach(function (side) {
+                const key = side === 'Left' ? 'L' : 'R';
+                b[key + 'fingers'] = ['Index', 'Middle', 'Ring', 'Pinky'].map(function (f) {
+                    return [1, 2, 3, 4].map(function (n) { return avBone(model, side + 'Hand' + f + n); });
+                }).filter(function (ch) { return ch[0] && ch[1] && ch[2]; });
+                b[key + 'thumb'] = [1, 2, 3, 4].map(function (n) { return avBone(model, side + 'HandThumb' + n); });
+            });
+            const required = ['hips', 'spine', 'neck', 'head', 'Larm', 'Lfore', 'Lhand', 'Rarm', 'Rfore', 'Rhand', 'Lup', 'Lleg', 'Lfoot', 'Rup', 'Rleg', 'Rfoot'];
+            if (required.some(function (k) { return !b[k]; })) {
+                console.warn('У модели райдера нет нужных костей — остаётся встроенный гонщик.');
+                return;
+            }
+            model.updateMatrixWorld(true);
+
+            // Модель должна смотреть вперёд (+Z), как байк
+            b.Lfoot.getWorldPosition(avV1);
+            if (b.Ltoe) {
+                b.Ltoe.getWorldPosition(avV2);
+                if (avV2.z < avV1.z) model.rotation.y = Math.PI;
+            }
+            model.updateMatrixWorld(true);
+            b.Larm.getWorldPosition(avV1);
+            riderAvatar.leftSign = avV1.x >= 0 ? 1 : -1;
+
+            // Масштаб: длина руки модели ≈ длине руки процедурного гонщика
+            const armLen = avDist(b.Larm, b.Lfore) + avDist(b.Lfore, b.Lhand);
+            riderAvatar.scale = 0.5 / Math.max(0.05, armLen);
+            root.scale.setScalar(riderAvatar.scale);
+
+            model.traverse(function (o) {
+                if (o.isMesh) {
+                    o.castShadow = true;
+                    o.receiveShadow = true;
+                    o.frustumCulled = false;
+                    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+                    // Голова/шлем/глаза — прячем в виде от первого лица
+                    if (o.geometry.boundingBox.min.y > 1.4) riderAvatar.headMeshes.push(o);
+                    const nm = (o.name || '') + ' ' + ((o.material && o.material.name) || '');
+                    if (/Outfit_Top|Headwear/i.test(nm) && o.material) {
+                        o.material = o.material.clone();
+                        riderAvatar.tintMats.push(o.material);
+                    }
+                }
+            });
+
+            riderAvatar.rest = [];
+            model.traverse(function (o) {
+                if (o.isBone) riderAvatar.rest.push({ bone: o, q: o.quaternion.clone(), p: o.position.clone() });
+            });
+
+            riderAvatar.root = root;
+            riderAvatar.model = model;
+            riderAvatar.b = b;
+            bikeRig.chassisGroup.add(root);
+
+            // Процедурного гонщика больше не рисуем — он остаётся невидимым «каркасом» для позы
+            [
+                bikeRig.riderGroup,
+                bikeRig.leftArmUpper, bikeRig.leftArmFore, bikeRig.rightArmUpper, bikeRig.rightArmFore,
+                bikeRig.leftElbowMesh, bikeRig.rightElbowMesh, bikeRig.leftGloveMesh, bikeRig.rightGloveMesh,
+                bikeRig.leftThighMesh, bikeRig.leftKneeMesh, bikeRig.leftShinMesh, bikeRig.leftBootGroup,
+                bikeRig.rightThighMesh, bikeRig.rightKneeMesh, bikeRig.rightShinMesh, bikeRig.rightBootGroup
+            ].forEach(function (o) { if (o) o.traverse(function (c) { c.layers.set(1); }); });
+
+            riderAvatar.ready = true;
+            if (bikeRig.riderJerseyMat) applyRiderColor(bikeRig.riderJerseyMat.color.getHex());
+        }
+
+        function tintRiderAvatar(colorHex) {
+            if (!riderAvatar.ready) return;
+            const isDefault = gameSettings.selectedRiderColorId === 'default';
+            riderAvatar.tintMats.forEach(function (m) {
+                if (isDefault) m.color.setRGB(1, 1, 1);
+                else m.color.setHex(colorHex).lerp(new THREE.Color(1, 1, 1), 0.35);
+            });
+        }
+
+        function avReturnToBike() {
+            if (!riderAvatar.inWorld) return;
+            bikeRig.chassisGroup.add(riderAvatar.root);
+            riderAvatar.root.position.set(0, 0, 0);
+            riderAvatar.root.quaternion.identity();
+            riderAvatar.root.scale.setScalar(riderAvatar.scale);
+            riderAvatar.inWorld = false;
+        }
+
+        // Поза на мотоцикле — по невидимому процедурному гонщику
+        function poseRiderAvatarOnBike() {
+            if (!riderAvatar.ready) return;
+            if (riderAvatar.inWorld) {
+                if (state.crashed) return;
+                avReturnToBike();
+            }
+            const root = riderAvatar.root;
+            root.visible = bikeRig.riderGroup.visible;
+            const fp = cameraMode === 1;
+            riderAvatar.headMeshes.forEach(function (m) { m.visible = !fp; });
+            if (!root.visible) return;
+
+            const b = riderAvatar.b;
+            const ch = bikeRig.chassisGroup;
+            avRestorePose();
+            ch.getWorldQuaternion(avQ1);
+            const chQ = avQ1.clone();
+
+            // Таз
+            bikeRig.riderPelvis.getWorldPosition(avT);
+            avT.add(avV3.set(0, 0.045, -0.01).applyQuaternion(chQ));
+            b.hips.position.copy(b.hips.parent.worldToLocal(avT.clone()));
+            b.hips.updateMatrixWorld(true);
+
+            // Спина (к основанию шеи процедурного торса) и голова
+            avT.set(0, 0.37, 0.17);
+            bikeRig.riderTorso.localToWorld(avT);
+            avAim(b.spine, b.neck, avT);
+            bikeRig.riderHead.getWorldPosition(avT);
+            avAim(b.neck, b.head, avT);
+
+            // Руки: плечо модели → грипса руля (двухзвенный IK, локти наружу и чуть вверх)
+            [[-1, bikeRig.leftGripAnchor], [1, bikeRig.rightGripAnchor]].forEach(function (pair) {
+                const sideKey = avSide(pair[0]);
+                const arm = b[sideKey + 'arm'], fore = b[sideKey + 'fore'], hand = b[sideKey + 'hand'];
+                pair[1].getWorldPosition(avT);
+                const target = avT.clone();
+                arm.getWorldPosition(avP);
+                const shoulder = avP.clone();
+                const l1 = avDist(arm, fore), l2 = avDist(fore, hand);
+                const pole = new THREE.Vector3(pair[0] * 1.0, 0.45, -0.3).applyQuaternion(chQ);
+                // Запястье чуть позади и выше грипсы — тогда ладонь ложится на рукоятку
+                const fwdW = new THREE.Vector3(0, 0, 1).applyQuaternion(chQ);
+                const upW = new THREE.Vector3(0, 1, 0).applyQuaternion(chQ);
+                const outW = new THREE.Vector3(pair[0], 0, 0).applyQuaternion(chQ);
+                const grip = target.clone();
+                target.addScaledVector(fwdW, -0.06).addScaledVector(upW, 0.035).addScaledVector(outW, -0.01);
+                avTwoBone(shoulder, target, l1, l2, pole, avMid);
+                const mid = avMid.clone();
+                avAim(arm, fore, mid);
+                avAim(fore, hand, target);
+                avGripHand(sideKey, hand, grip, fwdW, upW, outW);
+            });
+
+            // Ноги: бедро → подножка (колени вперёд и чуть наружу), стопа вдоль байка
+            [[-1, bikeRig.leftBootGroup], [1, bikeRig.rightBootGroup]].forEach(function (pair) {
+                const sideKey = avSide(pair[0]);
+                const up = b[sideKey + 'up'], leg = b[sideKey + 'leg'], foot = b[sideKey + 'foot'], toe = b[sideKey + 'toe'];
+                pair[1].getWorldPosition(avT);
+                avT.add(avV3.set(0, 0.07, -0.02).applyQuaternion(chQ));
+                const ankle = avT.clone();
+                up.getWorldPosition(avP);
+                const hip = avP.clone();
+                const l1 = avDist(up, leg), l2 = avDist(leg, foot);
+                const pole = new THREE.Vector3(pair[0] * 0.35, 0.1, 1.0).applyQuaternion(chQ);
+                avTwoBone(hip, ankle, l1, l2, pole, avMid);
+                const mid = avMid.clone();
+                avAim(up, leg, mid);
+                avAim(leg, foot, ankle);
+                if (toe) {
+                    const toeTarget = ankle.clone().add(new THREE.Vector3(0, -0.04, 0.13).applyQuaternion(chQ));
+                    avAim(foot, toe, toeTarget);
+                }
+            });
+        }
+
+        // Кисть: костяшки вперёд над рукояткой, пальцы обхватывают её вниз
+        const avAxis = new THREE.Vector3(), avTip = new THREE.Vector3(), avBase = new THREE.Vector3();
+        const avFingerCurl = [0.95, 1.15, 0.85];
+        function avRotateWorld(bone, axisWorld, angle) {
+            avQ1.setFromAxisAngle(axisWorld, angle);
+            bone.getWorldQuaternion(avQ2);
+            avQ2.premultiply(avQ1);
+            bone.parent.getWorldQuaternion(avQ3);
+            bone.quaternion.copy(avQ3.invert().multiply(avQ2));
+            bone.updateMatrixWorld(true);
+        }
+        function avGripHand(sideKey, hand, grip, fwdW, upW, outW) {
+            const b = riderAvatar.b;
+            const fingers = b[sideKey + 'fingers'];
+            if (!fingers || fingers.length === 0) return;
+            const middle = fingers[Math.min(1, fingers.length - 1)];
+            // Ладонь: основание среднего пальца — вперёд, над грипсой
+            const knuckleTarget = grip.clone().addScaledVector(fwdW, 0.02).addScaledVector(upW, 0.02);
+            avAim(hand, middle[0], knuckleTarget);
+            // Ось сгиба — поперёк ладони (от указательного к мизинцу)
+            fingers[0][0].getWorldPosition(avV1);
+            fingers[fingers.length - 1][0].getWorldPosition(avV2);
+            avAxis.copy(avV2).sub(avV1);
+            if (avAxis.lengthSq() < 1e-10) avAxis.copy(outW);
+            avAxis.normalize();
+            // Знак сгиба выбираем так, чтобы кончики пальцев шли вниз под рукоятку
+            middle[0].getWorldPosition(avBase);
+            (middle[3] || middle[2]).getWorldPosition(avTip);
+            avTip.sub(avBase);
+            const testPlus = avTip.clone().applyAxisAngle(avAxis, 0.6).dot(upW);
+            const testMinus = avTip.clone().applyAxisAngle(avAxis, -0.6).dot(upW);
+            const sign = testPlus < testMinus ? 1 : -1;
+            fingers.forEach(function (ch) {
+                for (let j = 0; j < 3; j++) avRotateWorld(ch[j], avAxis, sign * avFingerCurl[j]);
+            });
+            // Большой палец слегка подгибаем под рукоятку
+            const th = b[sideKey + 'thumb'];
+            if (th && th[1] && th[2]) {
+                avRotateWorld(th[1], avAxis, sign * 0.5);
+                avRotateWorld(th[2], avAxis, sign * 0.6);
+            }
+        }
+
+        // Поза при падении — по точкам рагдолла (тело остаётся цельным)
+        function poseRiderAvatarRagdoll(sk, torsoQuat, spineUp) {
+            if (!riderAvatar.ready || !sk) return;
+            const root = riderAvatar.root;
+            if (!riderAvatar.inWorld) {
+                scene.add(root);
+                riderAvatar.inWorld = true;
+            }
+            root.visible = true;
+            riderAvatar.headMeshes.forEach(function (m) { m.visible = true; });
+            root.position.copy(sk.pelvis.pos);
+            root.quaternion.copy(torsoQuat);
+            root.scale.setScalar(riderAvatar.scale);
+            avRestorePose();
+
+            const b = riderAvatar.b;
+            b.hips.position.copy(b.hips.parent.worldToLocal(sk.pelvis.pos.clone()));
+            b.hips.updateMatrixWorld(true);
+            const neckTarget = sk.chest.pos.clone().addScaledVector(spineUp, 0.16);
+            avAim(b.spine, b.neck, neckTarget);
+            avAim(b.neck, b.head, sk.head.pos);
+
+            const sides = [[-1, sk.lElbow, sk.lHand, sk.lKnee, sk.lFoot], [1, sk.rElbow, sk.rHand, sk.rKnee, sk.rFoot]];
+            sides.forEach(function (sd) {
+                const k = avSide(sd[0]);
+                avAim(b[k + 'arm'], b[k + 'fore'], sd[1].pos);
+                avAim(b[k + 'fore'], b[k + 'hand'], sd[2].pos);
+                avAim(b[k + 'up'], b[k + 'leg'], sd[3].pos);
+                avAim(b[k + 'leg'], b[k + 'foot'], sd[4].pos);
+            });
+        }
+
+        function loadRiderAvatarModel() {
+            if (!window.RIDER_GLB_B64 || !THREE.GLTFLoader) return;
+            try {
+                const bin = atob(window.RIDER_GLB_B64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                new THREE.GLTFLoader().parse(bytes.buffer, '', setupRiderAvatar, function (err) {
+                    console.warn('Модель райдера не загрузилась, используется встроенная.', err);
+                });
+            } catch (e) {
+                console.warn('Модель райдера не загрузилась, используется встроенная.', e);
+            }
+        }
+
+        function loadGlbBikeModel() {
+            if (!window.DIRT_BIKES_GLB_B64 || !THREE.GLTFLoader) return;
+            try {
+                const bin = atob(window.DIRT_BIKES_GLB_B64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                new THREE.GLTFLoader().parse(bytes.buffer, '', function (gltf) {
+                    glbBikeScene = gltf.scene;
+                    glbBikeScene.updateMatrixWorld(true);
+                    collectProceduralBikeMeshes();
+                    applyGlbBikeVariant();
+                }, function (err) {
+                    console.warn('Модель мотоцикла не загрузилась, используется встроенная.', err);
+                });
+            } catch (e) {
+                console.warn('Модель мотоцикла не загрузилась, используется встроенная.', e);
+            }
+        }
+
+        // ==========================================
         // 6. 3D ЧАСТИЦЫ ГРЯЗИ, ДЫМА И ИСКР + СЛЕДЫ ОТ ШИН
         // ==========================================
         const particles = [];
@@ -3259,10 +3886,77 @@
         const thickWhiteSmokeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.82 });
         const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
 
+        // Мягкая круглая текстура (радиальный градиент к прозрачным краям) для пыли и дыма
+        const softParticleTex = (function () {
+            const c = document.createElement('canvas');
+            c.width = c.height = 64;
+            const g = c.getContext('2d');
+            const grd = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+            grd.addColorStop(0, 'rgba(255,255,255,1)');
+            grd.addColorStop(0.35, 'rgba(255,255,255,0.65)');
+            grd.addColorStop(0.7, 'rgba(255,255,255,0.18)');
+            grd.addColorStop(1, 'rgba(255,255,255,0)');
+            g.fillStyle = grd;
+            g.fillRect(0, 0, 64, 64);
+            return new THREE.CanvasTexture(c);
+        })();
+        const SPRITE_PARTICLE = {
+            dirt: { color: 0x9c7c5a, op: 0.45, size: [0.35, 0.6], grow: 1.6, life: [0.7, 1.1], rise: 0.0, drag: 0.25 },
+            smoke: { color: 0xe2e8f0, op: 0.32, size: [0.18, 0.3], grow: 1.1, life: [0.6, 0.9], rise: 0.25, drag: 0.35 },
+            engineSmoke: { color: 0x64748b, op: 0.6, size: [0.35, 0.55], grow: 1.5, life: [0.8, 1.1], rise: 0.6, drag: 0.4 },
+            pipeWhiteSmoke: { color: 0xffffff, op: 0.7, size: [0.3, 0.5], grow: 1.9, life: [0.8, 1.1], rise: 0.35, drag: 0.35 },
+            burst: { color: 0x0044cc, op: 0.9, size: [0.12, 0.22], grow: 0.3, life: [0.5, 0.8], rise: -6.0, drag: 0.6 }
+        };
+        const particleTmpV = new THREE.Vector3();
+
+        // Точка контакта задней шины с грунтом (по текущему положению 3D-модели колеса)
+        function getRearWheelContact(out) {
+            bikeRig.rearWheelMesh.getWorldPosition(out);
+            out.y = getSurfaceHeight(out.x, out.z) + 0.04;
+            return out;
+        }
+
         function spawn3DParticle(x, y, z, vx, vy, vz, mode, customHex) {
             const pMode = mode || 'dirt';
             if (!gameSettings.particlesEnabled && pMode !== 'burst') return;
             if (particles.length > 220) return;
+
+            const sp = SPRITE_PARTICLE[pMode];
+            if (sp) {
+                const mat = new THREE.SpriteMaterial({
+                    map: softParticleTex,
+                    color: pMode === 'burst' && customHex ? customHex : sp.color,
+                    // Спрайты не освещаются сценой — подстраиваем яркость под освещение карты (ночью темнее)
+
+                    transparent: true,
+                    opacity: sp.op,
+                    depthWrite: false,
+                    fog: true
+                });
+                mat.color.multiplyScalar(Math.min(1, 0.2 + hemiLight.intensity * 0.5 + sunLight.intensity * 0.3));
+                const spr = new THREE.Sprite(mat);
+                spr.position.set(x, y, z);
+                const size = sp.size[0] + Math.random() * (sp.size[1] - sp.size[0]);
+                spr.scale.setScalar(size);
+                scene.add(spr);
+                // Небольшой разброс; вертикальная скорость ограничена — частицы не «всплывают пузырями»
+                particles.push({
+                    mesh: spr,
+                    vx: vx + (Math.random() - 0.5) * 0.7,
+                    vy: Math.min(vy, 1.2) * 0.45 + Math.random() * 0.25,
+                    vz: vz + (Math.random() - 0.5) * 0.7,
+                    life: 0,
+                    maxLife: sp.life[0] + Math.random() * (sp.life[1] - sp.life[0]),
+                    mode: pMode,
+                    sprite: true,
+                    startOp: sp.op,
+                    grow: sp.grow,
+                    rise: sp.rise,
+                    drag: sp.drag,
+                    ownsMaterial: true
+                });
+                return;
+            }
 
             let mat;
             let ownsMat = false;
@@ -3325,13 +4019,110 @@
         const tireTrackGeo = new THREE.PlaneGeometry(0.16, 0.68);
         tireTrackGeo.rotateX(-Math.PI / 2);
         const tireTrackMat = new THREE.MeshBasicMaterial({
-            color: 0x1a1109,
+            color: 0x120a04,
             transparent: true,
-            opacity: 0.48,
+            opacity: 0.62,
             depthWrite: false
         });
         let lastRearTrackPos = new THREE.Vector3(0, -999, 0);
         let lastFrontTrackPos = new THREE.Vector3(0, -999, 0);
+        tireTrackMat.side = THREE.DoubleSide; // порядок вершин ленты зависит от направления езды
+        tireTrackMat.polygonOffset = true;
+        tireTrackMat.polygonOffsetFactor = -2;
+        tireTrackMat.polygonOffsetUnits = -2;
+
+        // Непрерывная лента следа (кольцевой буфер четырёхугольников). Каждая новая секция
+        // соединяет предыдущую точку контакта шины с текущей — без вылета вперёд и вбок.
+        function createTrackRibbon(maxQuads, width) {
+            const pos = new Float32Array(maxQuads * 4 * 3);
+            const idx = [];
+            for (let q = 0; q < maxQuads; q++) {
+                const v = q * 4;
+                idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
+            }
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+            geo.setIndex(idx);
+            const mesh = new THREE.Mesh(geo, tireTrackMat);
+            mesh.frustumCulled = false;
+            mesh.renderOrder = 1;
+            scene.add(mesh);
+            return { mesh: mesh, pos: pos, max: maxQuads, next: 0, width: width, last: null, lastL: new THREE.Vector3(), lastR: new THREE.Vector3() };
+        }
+        const rearTrackRibbon = createTrackRibbon(700, 0.15);
+        const frontTrackRibbon = createTrackRibbon(700, 0.11);
+        const ribbonDir = new THREE.Vector3();
+        const ribbonSide = new THREE.Vector3();
+
+        function ribbonEdge(out, p, side, sign) {
+            out.copy(p).addScaledVector(side, sign);
+            out.y = getSurfaceHeight(out.x, out.z) + 0.02;
+            return out;
+        }
+
+        function ribbonAddPoint(rb, p) {
+            if (!rb.last) {
+                rb.last = p.clone();
+                rb.lastL.set(NaN, 0, 0);
+                return;
+            }
+            ribbonDir.set(p.x - rb.last.x, 0, p.z - rb.last.z);
+            const d = ribbonDir.length();
+            if (d < 0.15) return;
+            if (d > 2.5) { rb.last = p.clone(); rb.lastL.set(NaN, 0, 0); return; } // телепорт/рестарт — не тянем ленту
+            ribbonDir.divideScalar(d);
+            ribbonSide.set(-ribbonDir.z, 0, ribbonDir.x).multiplyScalar(rb.width / 2);
+            if (isNaN(rb.lastL.x)) {
+                ribbonEdge(rb.lastL, rb.last, ribbonSide, 1);
+                ribbonEdge(rb.lastR, rb.last, ribbonSide, -1);
+            }
+            const L = ribbonEdge(new THREE.Vector3(), p, ribbonSide, 1);
+            const R = ribbonEdge(new THREE.Vector3(), p, ribbonSide, -1);
+            const o = rb.next * 12;
+            const verts = [rb.lastL, rb.lastR, R, L];
+            for (let k = 0; k < 4; k++) {
+                rb.pos[o + k * 3] = verts[k].x;
+                rb.pos[o + k * 3 + 1] = verts[k].y;
+                rb.pos[o + k * 3 + 2] = verts[k].z;
+            }
+            rb.next = (rb.next + 1) % rb.max;
+            rb.mesh.geometry.attributes.position.needsUpdate = true;
+            rb.lastL.copy(L);
+            rb.lastR.copy(R);
+            rb.last.copy(p);
+        }
+        function ribbonBreak(rb) { rb.last = null; }
+        function ribbonClear(rb) {
+            rb.pos.fill(0);
+            rb.next = 0;
+            rb.last = null;
+            rb.mesh.geometry.attributes.position.needsUpdate = true;
+        }
+        function ribbonShiftZ(rb, dz) {
+            for (let i = 2; i < rb.pos.length; i += 3) if (rb.pos[i] !== 0) rb.pos[i] += dz;
+            if (rb.last) { rb.last.z += dz; rb.lastL.z += dz; rb.lastR.z += dz; }
+            rb.mesh.geometry.attributes.position.needsUpdate = true;
+        }
+
+        const trackWheelTmp = new THREE.Vector3();
+        // Вызывается раз в кадр после обновления 3D-модели: след строго под нижней точкой шины
+        function updateTireTrails() {
+            const allow = gameSettings.tireTracksEnabled && !isReplayMode && !state.crashed &&
+                currentMap.theme !== 'infiniteTunnel' && Math.hypot(state.vx, state.vz) > 1.0;
+            if (!allow || !state.grounded) {
+                ribbonBreak(rearTrackRibbon);
+                ribbonBreak(frontTrackRibbon);
+                return;
+            }
+            bikeRig.rearWheelMesh.getWorldPosition(trackWheelTmp);
+            ribbonAddPoint(rearTrackRibbon, trackWheelTmp);
+            if (state.wheelieAngle < 0.08) {
+                bikeRig.frontWheelMesh.getWorldPosition(trackWheelTmp);
+                ribbonAddPoint(frontTrackRibbon, trackWheelTmp);
+            } else {
+                ribbonBreak(frontTrackRibbon);
+            }
+        }
 
         function spawnTireTrackSegment(x, y, z, headingRad, slopeRad) {
             if (!gameSettings.tireTracksEnabled) return;
@@ -3356,6 +4147,8 @@
             tireTracks.length = 0;
             lastRearTrackPos.set(0, -999, 0);
             lastFrontTrackPos.set(0, -999, 0);
+            ribbonClear(rearTrackRibbon);
+            ribbonClear(frontTrackRibbon);
         }
 
         // ==========================================
@@ -3641,6 +4434,7 @@
         };
 
         function clearRagdoll() {
+            if (typeof avReturnToBike === 'function' && riderAvatar.ready) avReturnToBike();
             if (crashOverlayTimer) {
                 clearTimeout(crashOverlayTimer);
                 crashOverlayTimer = null;
@@ -3928,6 +4722,7 @@
 
             ragdollSkeleton.nodes.forEach(function (n) {
                 ragdollParts.push({ mesh: n.mesh, headMesh: headMesh });
+                if (riderAvatar.ready) n.mesh.traverse(function (c) { c.layers.set(1); });
             });
         }
 
@@ -3952,9 +4747,8 @@
             const sk = ragdollSkeleton;
             const nodes = sk.nodes;
 
-            if (!ragdollShattered && crashRagdollElapsed >= 0.30) {
-                shatterRagdollWithBurst();
-            }
+            // Раньше через 0.3 с гонщик «взрывался» на отдельные куски. Теперь он остаётся цельным
+            // рагдоллом: суставы держатся связями до самой остановки.
 
             for (let i = 0; i < nodes.length; i++) {
                 const n = nodes[i];
@@ -4094,6 +4888,7 @@
 
                 const torsoBasis = new THREE.Matrix4().makeBasis(finalRight, finalSpineUp, finalFwd);
                 ragTmpQuat.setFromRotationMatrix(torsoBasis);
+                poseRiderAvatarRagdoll(sk, ragTmpQuat, finalSpineUp);
 
                 sk.pelvis.mesh.position.copy(sk.pelvis.pos);
                 sk.pelvis.mesh.quaternion.copy(ragTmpQuat);
@@ -4557,11 +5352,27 @@
             const criticalLocked = gameSettings.enableDamage && hasCriticalDamage();
             const rawThrottle = (keys.KeyW && !state.finished && !criticalLocked) ? 1 : 0;
             const rawBrake = keys.KeyS ? 1 : 0;
-            const rawSteer = 0;
+            // Управление:
+            //   На земле: W — газ, S — тормоз, A / D — поворот, Shift — вилли, Space — подрыв
+            //   В полёте: A / D — поворот передней части байка (вип), W / S — нос вниз / вверх,
+            //             Q / E — бочка
+            const shiftHeld = !!(keys.ShiftLeft || keys.ShiftRight);
+            const sideAD = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+            const inAirNow = !state.grounded;
+            const rawSteer = inAirNow ? 0 : -sideAD;
+            const rawWhip = inAirNow ? sideAD : 0;
             const rawRoll = (keys.KeyQ ? 1 : 0) - (keys.KeyE ? 1 : 0);
-            const rawWhip = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
-            const arrowFwd = keys.ArrowUp ? 1 : 0;
-            const arrowBack = keys.ArrowDown ? 1 : 0;
+            // W / S, зажатые ещё на земле (газ / тормоз), в полёте не крутят байк, пока их не отпустят
+            // и не нажмут снова — иначе удержание газа на вылете сразу давало бы фронтфлип.
+            if (!inAirNow) {
+                state.airWLock = !!keys.KeyW;
+                state.airSLock = !!keys.KeyS;
+            } else {
+                if (!keys.KeyW) state.airWLock = false;
+                if (!keys.KeyS) state.airSLock = false;
+            }
+            const arrowFwd = (inAirNow && keys.KeyW && !state.airWLock) ? 1 : 0;                        // нос вниз
+            const arrowBack = inAirNow ? ((keys.KeyS && !state.airSLock) ? 1 : 0) : (shiftHeld ? 1 : 0); // нос вверх / поза вилли
 
             if (state.rampJumpCooldown > 0) {
                 state.rampJumpCooldown = Math.max(0, state.rampJumpCooldown - dt);
@@ -4645,23 +5456,7 @@
                     state.legDirtAmount = Math.min(1, state.legDirtAmount + dt * (0.045 + horizSpeed * 0.0045));
                 }
 
-                // Отрисовка следов от шин
-                if (gameSettings.tireTracksEnabled && horizSpeed > 1.0 && currentMap.theme !== 'infiniteTunnel') {
-                    const rearX = state.x - fwdX * 0.66;
-                    const rearZ = state.z - fwdZ * 0.66;
-                    if (Math.hypot(rearX - lastRearTrackPos.x, rearZ - lastRearTrackPos.z) >= 0.42) {
-                        spawnTireTrackSegment(rearX, getSurfaceHeight(rearX, rearZ), rearZ, state.heading, slopeAngle);
-                        lastRearTrackPos.set(rearX, groundY, rearZ);
-                    }
-                    if (state.wheelieAngle < 0.08) {
-                        const frontX = state.x + fwdX * 0.62;
-                        const frontZ = state.z + fwdZ * 0.62;
-                        if (Math.hypot(frontX - lastFrontTrackPos.x, frontZ - lastFrontTrackPos.z) >= 0.42) {
-                            spawnTireTrackSegment(frontX, getSurfaceHeight(frontX, frontZ), frontZ, state.heading, slopeAngle);
-                            lastFrontTrackPos.set(frontX, groundY, frontZ);
-                        }
-                    }
-                }
+                // След от шин теперь строится раз в кадр по 3D-модели колёс — см. updateTireTrails()
 
                 if (currentMap.theme === 'alpine' && currentMap.abyss) {
                     const ab = currentMap.abyss;
@@ -4686,16 +5481,18 @@
                     const relPitch = Math.atan2(Math.sin(state.pitch - slopeAngle), Math.cos(state.pitch - slopeAngle));
                     const pitchDeg = Math.abs(THREE.MathUtils.radToDeg(relPitch));
 
-                    if (pitchDeg > 52) {
-                        triggerCrash('Падение во время спина', 'В следующий раз попробуйте взять больше разгона или используйте сцепление.', 'spin');
+                    const landBonusDeg = 5 * getTrickLevel('landing');
+                    const landMult = getActiveBike().land;
+                    if (pitchDeg > 52 * landMult + landBonusDeg) {
+                        triggerCrash('Падение во время спина', 'Остановите вращение заранее: W опускает нос, S поднимает.', 'spin');
                         return;
                     }
-                    if (rollDeg > 42) {
+                    if (rollDeg > 42 * landMult + landBonusDeg) {
                         triggerCrash('Завал на бок (' + Math.round(rollDeg) + '°).', 'Выровняйте боковой крен клавишами Q / E перед приземлением на грунт.', state.rollAngle > 0 ? 'sideRight' : 'sideLeft');
                         return;
                     }
-                    if (whipDeg > 36) {
-                        triggerCrash('Приземление боком (' + Math.round(whipDeg) + '°).', 'Нажмите противоположную стрелку в воздухе, чтобы выровнять мотоцикл перед посадкой.', state.whipAngle > 0 ? 'sideRight' : 'sideLeft');
+                    if (whipDeg > 36 * landMult + landBonusDeg) {
+                        triggerCrash('Приземление боком (' + Math.round(whipDeg) + '°).', 'Отпустите A / D раньше или нажмите противоположную клавишу, чтобы выровнять мотоцикл перед посадкой.', state.whipAngle > 0 ? 'sideRight' : 'sideLeft');
                         return;
                     }
 
@@ -4727,7 +5524,7 @@
 
                     if (maxWhipDeg >= 28) {
                         if (maxWhipDeg >= 65) {
-                            trickParts.push('360 / MEGA WHIP (' + maxWhipDeg + '°)');
+                            trickParts.push('MEGA WHIP (' + maxWhipDeg + '°)');
                             totalPts += 350;
                         } else if (maxWhipDeg >= 44) {
                             trickParts.push('BIG WHIP (' + maxWhipDeg + '°)');
@@ -4738,7 +5535,7 @@
                         }
                     }
 
-                    if (arrowBack > 0) {
+                    if (pitchDeg < 8 && whipDeg < 8 && rollDeg < 8 && state.airTime > 0.6) {
                         trickParts.push('ИДЕАЛЬНОЕ ПРИЗЕМЛЕНИЕ');
                         totalPts += 110;
                         state.stoppieAngle = 0;
@@ -4746,6 +5543,11 @@
                     }
 
                     if (trickParts.length > 0) {
+                        // Прокачка из магазина трюков: «Шоумен» и «Комбо-бонус»
+                        let ptsMult = 1 + 0.15 * getTrickLevel('showman');
+                        const airTrickCount = trickParts.length - (trickParts.indexOf('ИДЕАЛЬНОЕ ПРИЗЕМЛЕНИЕ') !== -1 ? 1 : 0);
+                        if (airTrickCount > 1) ptsMult *= 1 + 0.2 * getTrickLevel('combo') * (airTrickCount - 1);
+                        totalPts = Math.round(totalPts * ptsMult);
                         const title = trickParts.length > 1
                             ? 'КОМБО: ' + trickParts.join(' + ') + '.'
                             : trickParts[0] + '.';
@@ -4781,7 +5583,7 @@
 
                 // Стант (Wheelie) — с фиксацией чирков задним крылом (Scrape)
                 const minWheelieHoldAngle = THREE.MathUtils.degToRad(25);
-                const canInitiateWheelie = (arrowFwd > 0 && arrowBack > 0 && rawThrottle > 0) && horizSpeed > 1.5 && state.stoppieAngle <= 0.02;
+                const canInitiateWheelie = shiftHeld && horizSpeed > 1.5 && state.stoppieAngle <= 0.02;
                 if (state.wheelieAngle <= 0.02) {
                     if (canInitiateWheelie) {
                         state.wheelieVel += 4.6 * dt;
@@ -4796,13 +5598,13 @@
                         } else {
                             state.wheelieVel -= 2.8 * dt;
                         }
-                    } else if (rawThrottle > 0) {
-                        state.wheelieVel += 3.6 * rawThrottle * dt;
+                    } else if (shiftHeld) {
+                        state.wheelieVel += 3.6 * dt;
                     }
                     if (rawBrake > 0) {
                         state.wheelieVel -= 5.4 * rawBrake * dt;
                     }
-                    if (state.wheelieAngle >= minWheelieHoldAngle && rawThrottle === 0 && rawBrake === 0) {
+                    if (state.wheelieAngle >= minWheelieHoldAngle && !shiftHeld && rawBrake === 0) {
                         const gravityPull = state.wheelieAngle > 0.78 ? -1.1 : 2.2;
                         state.wheelieVel -= gravityPull * dt;
                     }
@@ -4824,7 +5626,7 @@
                     state.wheelieScoreAccum = 0;
                     state.wheelieScrapesInStunt = 0;
                 } else if (horizSpeed > 0.01 && state.wheelieAngle >= THREE.MathUtils.degToRad(110)) {
-                    triggerCrash('Падение в станте', 'Придерживайте стант тормозом (S), чтобы не завалиться на спину.', 'wheelie');
+                    triggerCrash('Падение в станте', 'Отпустите Shift или притормозите (S), чтобы не завалиться на спину.', 'wheelie');
                     return;
                 } else if (state.wheelieAngle > 0.22) {
                     // Реальное время шага (без учёта замедления/ускорения). Раньше было rawFrameDt / 4,
@@ -4903,7 +5705,7 @@
                     state.stoppieTime = 0;
                     state.stoppieScoreAccum = 0;
                 } else if (state.stoppieAngle > 1.28) {
-                    triggerCrash('Перелет через руль', 'Отпустите тормоз или стрелку вперёд, чтобы опустить заднее колесо.', 'stoppie');
+                    triggerCrash('Перелет через руль', 'Отпустите тормоз, чтобы опустить заднее колесо.', 'stoppie');
                     return;
                 } else if (state.stoppieAngle > 0.18) {
                     state.stoppieTime += dt;
@@ -4945,21 +5747,20 @@
                     }
                 }
                 const wheelieMult = isWheelieActive ? 1.3 : 1.0;
-                const effectiveMaxSpeed = MAX_SPEED_MPS * wheelieMult;
-                const effectiveAccel = ACCEL_MPS2 * (isWheelieActive ? 1.38 : 1.0);
+                const activeBike = getActiveBike();
+                const effectiveMaxSpeed = MAX_SPEED_MPS * activeBike.speed * wheelieMult;
+                const effectiveAccel = ACCEL_MPS2 * activeBike.accel * (isWheelieActive ? 1.38 : 1.0);
 
                 if (state.throttleSmooth > 0.02 && !criticalLocked) {
                     const accel = effectiveAccel * state.throttleSmooth * rpmFactor * (1 - forwardSpeed / effectiveMaxSpeed);
                     forwardSpeed += accel * dt;
 
                     if (currentMap.theme !== 'infiniteTunnel' && Math.random() < 0.65 * currentTimeScale) {
+                        getRearWheelContact(particleTmpV);
+                        const back = 2.5 + Math.random() * 2.5;
                         spawn3DParticle(
-                            state.x - fwdX * 0.65,
-                            groundY + 0.12,
-                            state.z - fwdZ * 0.65,
-                            -fwdX * (4 + Math.random() * 4),
-                            1.5 + Math.random() * 1.8,
-                            -fwdZ * (4 + Math.random() * 4),
+                            particleTmpV.x, particleTmpV.y, particleTmpV.z,
+                            -fwdX * back, 0.5 + Math.random() * 0.5, -fwdZ * back,
                             'dirt'
                         );
                     }
@@ -4970,11 +5771,6 @@
                     forwardSpeed *= Math.pow(0.72, dt);
                 }
 
-                // Кратковременный рывок от пробела (сцепление / подрыв)
-                if (state.spaceBoostTimer > 0 && !criticalLocked) {
-                    forwardSpeed = Math.min(effectiveMaxSpeed * 1.08, forwardSpeed + 22.0 * dt);
-                }
-
                 state.vx = fwdX * forwardSpeed;
                 state.vz = fwdZ * forwardSpeed;
                 state.wheelSpin = forwardSpeed;
@@ -4983,7 +5779,7 @@
                 state.vy = Math.tan(effectiveSlope) * forwardSpeed;
 
                 if (!onRampAscent && wasGrounded && forwardSpeed > 4.5 && launchSlope > 0.14) {
-                    const launchVy = Math.tan(launchSlope) * forwardSpeed;
+                    const launchVy = Math.tan(launchSlope) * forwardSpeed * 1.06;
                     if (launchVy > 2.4) {
                         state.grounded = false;
                         state.vy = launchVy;
@@ -5013,40 +5809,70 @@
                 state.coyoteTimer = Math.max(0, state.coyoteTimer - dt);
                 state.airTime += dt;
 
-                state.vy -= GRAVITY_MPS2 * dt;
+                state.vy -= GRAVITY_MPS2 * 0.9 * dt;
                 state.vx *= Math.pow(0.965, dt);
                 state.vz *= Math.pow(0.965, dt);
 
-                const whipTorque = rawWhip * 13.5;
-                state.whipVel += whipTorque * dt;
-                state.whipVel *= Math.pow(rawWhip !== 0 ? 0.22 : 0.03, dt);
-                state.whipVel = Math.max(-5.8, Math.min(5.8, state.whipVel));
+                // ---- Реалистичное управление в полёте ----
+                const airBike = getActiveBike();
+                const whipMult = airBike.air * (1 + 0.12 * getTrickLevel('whip'));
+                const flipMult = airBike.air * (1 + 0.10 * getTrickLevel('flip'));
+                const rollMult = airBike.air * (1 + 0.10 * getTrickLevel('roll'));
+
+                // Вип: гонщик бросает хвост в сторону, пока держит Q / E. Отпустил — байк
+                // сам возвращается в линию (как гонщик выпрямляет мотоцикл корпусом и рулём)
+                const normWhipAir = Math.atan2(Math.sin(state.whipAngle), Math.cos(state.whipAngle));
+                if (rawWhip !== 0) {
+                    state.whipVel += rawWhip * 13.5 * whipMult * dt;
+                    state.whipVel *= Math.pow(0.22, dt);
+                } else {
+                    state.whipVel += -normWhipAir * 10.0 * dt;
+                    state.whipVel *= Math.pow(0.08, dt);
+                }
+                state.whipVel = Math.max(-5.8 * whipMult, Math.min(5.8 * whipMult, state.whipVel));
                 state.whipAngle += state.whipVel * dt;
+                // Физический предел: байк нельзя завалить боком дальше ~85° (+ прокачка «Мастер випа»)
+                const whipLimit = THREE.MathUtils.degToRad(78 + 6 * getTrickLevel('whip'));
+                if (Math.abs(state.whipAngle) > whipLimit) {
+                    state.whipAngle = Math.sign(state.whipAngle) * whipLimit;
+                    state.whipVel = 0;
+                }
 
                 const currentAbsWhip = Math.abs(Math.atan2(Math.sin(state.whipAngle), Math.cos(state.whipAngle)));
                 if (currentAbsWhip > state.maxWhipInJump) {
                     state.maxWhipInJump = currentAbsWhip;
                 }
 
-                let airPitchInput = 0;
-                if (arrowBack > 0 && arrowFwd === 0) {
-                    airPitchInput += (rawThrottle > 0 || rawBrake > 0) ? 1.52 : 0.98;
-                } else if (arrowFwd > 0 && arrowBack === 0) {
-                    airPitchInput -= (rawBrake > 0 || rawThrottle > 0) ? 1.52 : 0.98;
+                // Тангаж (нос вверх / вниз) складывается из трёх реальных эффектов:
+                //  1) корпус гонщика: A — назад (нос вверх), D — вперёд (нос вниз);
+                //  2) гироскоп заднего колеса: газ (W) раскручивает колесо и поднимает нос,
+                //     тормоз (S) останавливает колесо и опускает нос;
+                //  3) без ввода байк сохраняет вращение (инерция) и плавно доворачивает нос
+                //     по траектории полёта.
+                const leanInput = arrowBack - arrowFwd;
+                let pitchTorque = leanInput * 12.0 * flipMult;
+
+                // Доворот по траектории работает только на скорости (на месте подрыв не задирает нос)
+                const airHoriz = Math.hypot(state.vx, state.vz);
+                if (leanInput === 0 && airHoriz > 6) {
+                    const trajPitch = Math.max(-0.45, Math.min(0.45, Math.atan2(state.vy, airHoriz)));
+                    const trajDiff = Math.atan2(Math.sin(trajPitch - state.pitch), Math.cos(trajPitch - state.pitch));
+                    // Демпфированная пружина: нос плавно идёт за траекторией и не перелетает её по инерции
+                    if (Math.abs(trajDiff) < 1.2) pitchTorque += (trajDiff * 2.4 - state.pitchVel * 1.6) * Math.min(1, (airHoriz - 6) / 6);
                 }
 
-                const pitchTorque = airPitchInput * 16.5;
+                const pitchInputActive = leanInput !== 0;
                 state.pitchVel += pitchTorque * dt;
-                state.pitchVel *= Math.pow(airPitchInput !== 0 ? 0.28 : 0.035, dt);
-                state.pitchVel = Math.max(-7.6, Math.min(7.6, state.pitchVel));
+                state.pitchVel *= Math.pow(pitchInputActive ? 0.35 : 0.55, dt);
+                state.pitchVel = Math.max(-7.6 * flipMult, Math.min(7.6 * flipMult, state.pitchVel));
 
                 state.pitch += state.pitchVel * dt;
                 state.airPitchAccum += state.pitchVel * dt;
 
-                const rollTorque = rawRoll * 16.5;
+                const rollTorque = rawRoll * 16.5 * rollMult;
                 state.rollVel += rollTorque * dt;
-                state.rollVel *= Math.pow(rawRoll !== 0 ? 0.28 : 0.035, dt);
-                state.rollVel = Math.max(-7.0, Math.min(7.0, state.rollVel));
+                state.rollVel *= Math.pow(rawRoll !== 0 ? 0.28 : 0.2, dt);
+                state.rollVel = Math.max(-7.0 * rollMult, Math.min(7.0 * rollMult, state.rollVel));
 
                 state.rollAngle += state.rollVel * dt;
                 state.airRollAccum += state.rollVel * dt;
@@ -5072,6 +5898,8 @@
                     for (let i = 0; i < tireTracks.length; i++) {
                         tireTracks[i].position.z -= spanZ;
                     }
+                    ribbonShiftZ(rearTrackRibbon, -spanZ);
+                    ribbonShiftZ(frontTrackRibbon, -spanZ);
                     for (let i = 0; i < particles.length; i++) {
                         particles[i].mesh.position.z -= spanZ;
                     }
@@ -5084,6 +5912,8 @@
                     for (let i = 0; i < tireTracks.length; i++) {
                         tireTracks[i].position.z += spanZ;
                     }
+                    ribbonShiftZ(rearTrackRibbon, +spanZ);
+                    ribbonShiftZ(frontTrackRibbon, +spanZ);
                     for (let i = 0; i < particles.length; i++) {
                         particles[i].mesh.position.z += spanZ;
                     }
@@ -5094,15 +5924,8 @@
             state.rearComp += (0 - state.rearComp) * Math.min(1, dt * 12);
 
             if (currentMap.theme !== 'infiniteTunnel' && !engineBrokenNow && Math.random() < (state.throttleSmooth > 0.2 ? 0.35 : 0.12) * currentTimeScale) {
-                spawn3DParticle(
-                    state.x - fwdX * 0.72,
-                    state.y + 0.32,
-                    state.z - fwdZ * 0.72,
-                    -fwdX * 1.4,
-                    0.45,
-                    -fwdZ * 1.4,
-                    'smoke'
-                );
+                bikeRig.exhaustAnchor.getWorldPosition(particleTmpV);
+                spawn3DParticle(particleTmpV.x, particleTmpV.y, particleTmpV.z, -fwdX * 1.6, 0.2, -fwdZ * 1.6, 'smoke');
             }
 
             checkpoints.forEach(function (cp) {
@@ -5296,26 +6119,12 @@
             const fwdX = Math.sin(state.heading);
             const fwdZ = Math.cos(state.heading);
             if (replayPlaying && dt > 0 && state.grounded && state.throttleSmooth > 0.25 && Math.random() < 0.55 * currentTimeScale) {
-                spawn3DParticle(
-                    state.x - fwdX * 0.65,
-                    state.y - 0.52,
-                    state.z - fwdZ * 0.65,
-                    -fwdX * 4.5,
-                    1.6,
-                    -fwdZ * 4.5,
-                    'dirt'
-                );
+                getRearWheelContact(particleTmpV);
+                spawn3DParticle(particleTmpV.x, particleTmpV.y, particleTmpV.z, -fwdX * 3.5, 0.6, -fwdZ * 3.5, 'dirt');
             }
             if (replayPlaying && dt > 0 && Math.random() < 0.22 * currentTimeScale) {
-                spawn3DParticle(
-                    state.x - fwdX * 0.72,
-                    state.y + 0.32,
-                    state.z - fwdZ * 0.72,
-                    -fwdX * 1.4,
-                    0.45,
-                    -fwdZ * 1.4,
-                    'smoke'
-                );
+                bikeRig.exhaustAnchor.getWorldPosition(particleTmpV);
+                spawn3DParticle(particleTmpV.x, particleTmpV.y, particleTmpV.z, -fwdX * 1.6, 0.2, -fwdZ * 1.6, 'smoke');
             }
 
             if (replayPlaying && lastReplay.events) {
@@ -5502,12 +6311,14 @@
         function updateRiderArmsIK() {
             if (!bikeRig.riderTorso || !bikeRig.leftArmUpper) return;
             const showArms = bikeRig.riderGroup && bikeRig.riderGroup.visible;
-            bikeRig.leftArmUpper.visible = showArms;
+            // От первого лица плечо оказывается прямо у камеры и закрывает пол-экрана — прячем его
+            const showUpperArms = showArms && cameraMode !== 1;
+            bikeRig.leftArmUpper.visible = showUpperArms;
             bikeRig.leftArmFore.visible = showArms;
-            bikeRig.rightArmUpper.visible = showArms;
+            bikeRig.rightArmUpper.visible = showUpperArms;
             bikeRig.rightArmFore.visible = showArms;
-            bikeRig.leftElbowMesh.visible = showArms;
-            bikeRig.rightElbowMesh.visible = showArms;
+            bikeRig.leftElbowMesh.visible = showUpperArms;
+            bikeRig.rightElbowMesh.visible = showUpperArms;
             bikeRig.leftGloveMesh.visible = showArms;
             bikeRig.rightGloveMesh.visible = showArms;
             if (!showArms) return;
@@ -5519,7 +6330,7 @@
 
             for (let i = 0; i < sides.length; i++) {
                 const s = sides[i];
-                ikShoulderWorld.set(s.sign * 0.175, 0.34, 0.09);
+                ikShoulderWorld.set(s.sign * 0.178, 0.315, 0.15);
                 bikeRig.riderTorso.localToWorld(ikShoulderWorld);
                 ikShoulderLocal.copy(ikShoulderWorld);
                 bikeRig.chassisGroup.worldToLocal(ikShoulderLocal);
@@ -5529,8 +6340,8 @@
                 bikeRig.chassisGroup.worldToLocal(ikWristLocal);
 
                 ikElbowLocal.copy(ikShoulderLocal).lerp(ikWristLocal, 0.5);
-                ikElbowLocal.x += s.sign * 0.095;
-                ikElbowLocal.y += 0.055;
+                ikElbowLocal.x += s.sign * 0.125;
+                ikElbowLocal.y += 0.07;
                 ikElbowLocal.z -= 0.035;
 
                 positionLimbSegment(s.upper, ikShoulderLocal, ikElbowLocal);
@@ -5669,6 +6480,7 @@
             const wheelRotDelta = (state.wheelSpin / 0.33) * dt;
             bikeRig.rearWheelMesh.rotation.x += wheelRotDelta;
             bikeRig.frontWheelMesh.rotation.x += wheelRotDelta;
+            updateGlbBikeAnimation(wheelRotDelta);
 
             if (bikeRig.riderHead) {
                 bikeRig.riderHead.visible = (cameraMode !== 1);
@@ -5676,7 +6488,7 @@
 
                 const pitchForHead = Math.atan2(Math.sin(state.pitch), Math.cos(state.pitch));
                 const headPitchComp = THREE.MathUtils.clamp(pitchForHead * 0.68, -0.55, 0.65);
-                bikeRig.riderHead.rotation.x = cameraMode === 1 ? (headPitchComp + 0.14) : headPitchComp * 0.35;
+                bikeRig.riderHead.rotation.x = cameraMode === 1 ? (headPitchComp + 0.36) : headPitchComp * 0.35;
             }
 
             if (bikeRig.riderTorso) {
@@ -5702,6 +6514,8 @@
             bikeRig.root.updateMatrixWorld(true);
             updateRiderArmsIK();
             updateRiderLegsIK();
+            poseRiderAvatarOnBike();
+            updateTireTrails();
 
             if (!isReplayMode && gameSettings.enableDamage && bikeDamage.engineBroken && dt > 0 && !isMainMenuOpen && !isPaused) {
                 if (bikeDamage.engineSmokeMode === 'engineGrey') {
@@ -5735,14 +6549,14 @@
                 }
             }
 
-            sunLight.position.set(state.x + 35, state.y + 65, state.z + 25);
-            sunLight.target.position.set(state.x, state.y, state.z);
-            sunLight.target.updateMatrixWorld();
+            updateSunShadow();
         }
 
         const fpWorldPos = new THREE.Vector3();
         const fpWorldQuat = new THREE.Quaternion();
         const fpFlipQuat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+        const fpChassisQuat = new THREE.Quaternion();
+        const fpEyeOffset = new THREE.Vector3();
         const ragHeadWorldPos = new THREE.Vector3();
 
         function updateCamera(dt) {
@@ -5821,6 +6635,12 @@
                 fpWorldQuat.multiply(fpFlipQuat);
 
                 const fpForward = new THREE.Vector3(0, 0, -1).applyQuaternion(fpWorldQuat);
+                // С внешней моделью райдера камера ставится в глаза модели, иначе руки выглядят «чужими»
+                if (riderAvatar.ready && !riderAvatar.inWorld) {
+                    riderAvatar.b.head.getWorldPosition(fpWorldPos);
+                    bikeRig.chassisGroup.getWorldQuaternion(fpChassisQuat);
+                    fpWorldPos.add(fpEyeOffset.set(0, 0.07, -0.06).applyQuaternion(fpChassisQuat));
+                }
                 fpWorldPos.addScaledVector(fpForward, gameSettings.zoom1stOffset);
 
                 camera.position.copy(fpWorldPos);
@@ -5836,12 +6656,16 @@
 
             let desiredPos, desiredLook;
 
+            // Ощущение скорости: 0 на месте, ~1 на максималке (квадратично — сильнее чувствуется на высокой скорости)
+            const speedRatio = Math.min(1.25, speed / MAX_SPEED_MPS);
+            const speedFx = speedRatio * speedRatio;
+
             if (cameraMode === 0) {
-                const distBack = (4.15 + speed * 0.045) * zoom3;
+                const distBack = (4.15 + speed * 0.07) * zoom3;
                 const smoothHeightRef = !state.grounded
                     ? getSurfaceHeight(state.x, state.z) + Math.max(0.65, (state.y - getSurfaceHeight(state.x, state.z)) * 0.88)
                     : state.y;
-                const heightUp = (2.35 + (state.grounded ? 0 : 0.45)) * Math.sqrt(zoom3);
+                const heightUp = (2.35 - speedFx * 0.45 + (state.grounded ? 0 : 0.45)) * Math.sqrt(zoom3);
                 desiredPos = new THREE.Vector3(
                     state.x - fwdX * distBack + Math.sin(state.whipAngle) * 0.65,
                     smoothHeightRef + heightUp,
@@ -5877,9 +6701,16 @@
             if (camPosSmooth.y < camGround) camPosSmooth.y = camGround;
 
             camera.position.copy(camPosSmooth);
+            // Лёгкая тряска камеры от неровностей трассы на высокой скорости
+            if (state.grounded && speedFx > 0.15) {
+                const tt = performance.now() * 0.001;
+                const amp = 0.028 * (speedFx - 0.15);
+                camera.position.x += Math.sin(tt * 37.0) * amp + Math.sin(tt * 23.0) * amp * 0.6;
+                camera.position.y += Math.sin(tt * 41.0 + 1.3) * amp + Math.sin(tt * 29.0) * amp * 0.5;
+            }
             camera.lookAt(camLookSmooth);
 
-            const targetFov = gameSettings.fov3rd + Math.min(14, speed * 0.48);
+            const targetFov = gameSettings.fov3rd + 20 * speedFx;
             camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 4);
             camera.updateProjectionMatrix();
         }
@@ -6004,11 +6835,114 @@
         }
 
         // Кнопки слева в режиме подготовки к гонке
-        bikeShopBtn.addEventListener('click', function () {
-            showTrickToast('МАГАЗИН МОТОЦИКЛОВ: СКОРО ДОСТУПНО.', 0, 'text-sky-300');
-        });
-        trickShopBtn.addEventListener('click', function () {
-            showTrickToast('МАГАЗИН ТРЮКОВ: СКОРО ДОСТУПНО.', 0, 'text-sky-300');
+        const shopOverlay = document.getElementById('shopOverlay');
+        const shopTitle = document.getElementById('shopTitle');
+        const shopGrid = document.getElementById('shopGrid');
+        const shopCoinsText = document.getElementById('shopCoinsText');
+        let shopMode = 'bikes';
+
+        function shopStatBar(label, mult) {
+            // 100% = середина шкалы, диапазон 80%..130%
+            const pct = Math.max(6, Math.min(100, Math.round((mult - 0.8) / 0.5 * 100)));
+            const col = mult > 1.001 ? 'bg-emerald-400' : (mult < 0.999 ? 'bg-rose-400' : 'bg-sky-400');
+            return '<div class="flex items-center gap-2 text-[10px] text-slate-300"><span class="w-16 shrink-0">' + label + '</span>' +
+                '<div class="flex-1 h-1.5 bg-slate-800 rounded-full overflow-hidden"><div class="h-full ' + col + '" style="width:' + pct + '%"></div></div>' +
+                '<span class="w-9 text-right font-bold">' + Math.round(mult * 100) + '%</span></div>';
+        }
+
+        function tryBuy(price) {
+            if (gameSettings.coins < price) {
+                showTrickToast('НЕДОСТАТОЧНО МОНЕТ.', 0, 'text-rose-300');
+                return false;
+            }
+            gameSettings.coins -= price;
+            addCoins(0);
+            return true;
+        }
+
+        function renderShop() {
+            shopCoinsText.textContent = gameSettings.coins.toLocaleString('ru-RU');
+            shopGrid.innerHTML = '';
+            if (shopMode === 'bikes') {
+                shopTitle.textContent = 'Магазин мотоциклов';
+                BIKE_CATALOG.forEach(function (bike) {
+                    const owned = isBikeOwned(bike.id);
+                    const selected = gameSettings.selectedBikeId === bike.id;
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'p-3 rounded-xl border text-left transition space-y-1 ' + (selected
+                        ? 'bg-blue-600/30 border-2 border-sky-400 shadow-lg'
+                        : (owned ? 'bg-slate-900/90 border-sky-400/40 hover:bg-slate-800' : 'bg-slate-950/80 border-slate-700 hover:bg-slate-900'));
+                    const status = selected ? '<span class="text-sky-300">Выбран</span>'
+                        : (owned ? '<span class="text-emerald-300">Куплен / Выбрать</span>'
+                            : '<span class="text-amber-300">' + bike.price.toLocaleString('ru-RU') + ' монет</span>');
+                    btn.innerHTML =
+                        '<div class="flex items-center justify-between"><div class="font-racing text-sm font-bold text-white">' + bike.name + '</div>' +
+                        '<div class="font-racing text-xs font-bold px-2 rounded bg-white text-slate-900">#' + bike.plate + '</div></div>' +
+                        '<div class="text-[10px] text-slate-400">' + bike.desc + '</div>' +
+                        shopStatBar('Скорость', bike.speed) + shopStatBar('Разгон', bike.accel) +
+                        shopStatBar('Вращение', bike.air) + shopStatBar('Посадка', bike.land) +
+                        '<div class="text-[11px] font-bold pt-1">' + status + '</div>';
+                    btn.addEventListener('click', function () {
+                        if (selected) return;
+                        if (!owned) {
+                            if (!tryBuy(bike.price)) return;
+                            gameSettings.ownedBikes.push(bike.id);
+                        }
+                        gameSettings.selectedBikeId = bike.id;
+                        applyBikePlateNumber();
+                        saveGameProgress();
+                        renderShop();
+                        showTrickToast((owned ? 'МОТОЦИКЛ ВЫБРАН: ' : 'МОТОЦИКЛ КУПЛЕН: ') + bike.name.toUpperCase() + '.', 0, 'text-emerald-300');
+                    });
+                    shopGrid.appendChild(btn);
+                });
+            } else {
+                shopTitle.textContent = 'Магазин трюков';
+                TRICK_UPGRADES.forEach(function (up) {
+                    const lvl = getTrickLevel(up.id);
+                    const maxLvl = up.prices.length;
+                    const maxed = lvl >= maxLvl;
+                    const price = maxed ? 0 : up.prices[lvl];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'p-3 rounded-xl border text-left transition space-y-1 ' + (maxed
+                        ? 'bg-emerald-900/30 border-emerald-400/60 cursor-default'
+                        : 'bg-slate-950/80 border-slate-700 hover:bg-slate-900');
+                    let pips = '';
+                    for (let i = 0; i < maxLvl; i++) {
+                        pips += '<div class="flex-1 h-1.5 rounded-full ' + (i < lvl ? 'bg-amber-400' : 'bg-slate-700') + '"></div>';
+                    }
+                    btn.innerHTML =
+                        '<div class="flex items-center justify-between"><div class="font-racing text-sm font-bold text-white">' + up.name + '</div>' +
+                        '<div class="text-[10px] font-bold text-slate-300">Ур. ' + lvl + ' / ' + maxLvl + '</div></div>' +
+                        '<div class="text-[10px] text-slate-400">' + up.desc + '</div>' +
+                        '<div class="flex gap-1 pt-1">' + pips + '</div>' +
+                        '<div class="text-[11px] font-bold pt-1">' + (maxed ? '<span class="text-emerald-300">Максимум</span>'
+                            : '<span class="text-amber-300">Улучшить: ' + price.toLocaleString('ru-RU') + ' монет</span>') + '</div>';
+                    btn.addEventListener('click', function () {
+                        if (maxed || !tryBuy(price)) return;
+                        gameSettings.ownedTrickUpgrades.push(up.id + ':' + (lvl + 1));
+                        saveGameProgress();
+                        renderShop();
+                        showTrickToast(up.name.toUpperCase() + ': УРОВЕНЬ ' + (lvl + 1) + '.', 0, 'text-emerald-300');
+                    });
+                    shopGrid.appendChild(btn);
+                });
+            }
+        }
+
+        function openShop(mode) {
+            shopMode = mode;
+            renderShop();
+            shopOverlay.classList.remove('hidden');
+            shopOverlay.classList.add('flex');
+        }
+        bikeShopBtn.addEventListener('click', function () { openShop('bikes'); });
+        trickShopBtn.addEventListener('click', function () { openShop('tricks'); });
+        document.getElementById('closeShopBtn').addEventListener('click', function () {
+            shopOverlay.classList.add('hidden');
+            shopOverlay.classList.remove('flex');
         });
         const customizationOverlay = document.getElementById('customizationOverlay');
         const closeCustomizationBtn = document.getElementById('closeCustomizationBtn');
@@ -6045,6 +6979,7 @@
             if (gameSettings.selectedBikeColorId !== 'rainbow') {
                 applyBikeColor(getCustomizationHex(gameSettings.selectedBikeColorId));
             }
+            if (typeof applyGlbBikeVariant === 'function') applyGlbBikeVariant();
         }
 
         const rainbowTmpColor = new THREE.Color();
@@ -6495,7 +7430,20 @@
                 p.mesh.position.y += p.vy * scaledDt;
                 p.mesh.position.z += p.vz * scaledDt;
 
-                if (p.mode === 'smoke' || p.mode === 'engineSmoke' || p.mode === 'pipeWhiteSmoke') {
+                if (p.sprite) {
+                    // Торможение о воздух, лёгкий подъём дыма / оседание пыли, рост и плавное затухание
+                    const dragK = Math.pow(p.drag, scaledDt);
+                    p.vx *= dragK;
+                    p.vz *= dragK;
+                    p.vy = p.vy * dragK + p.rise * scaledDt;
+                    p.mesh.scale.addScalar(p.grow * scaledDt);
+                    const t = p.life / p.maxLife;
+                    p.mesh.material.opacity = p.startOp * Math.pow(1 - t, 1.6);
+                    if (p.mode === 'dirt') {
+                        const gy = getSurfaceHeight(p.mesh.position.x, p.mesh.position.z) + 0.05;
+                        if (p.mesh.position.y < gy) { p.mesh.position.y = gy; p.vy = 0; }
+                    }
+                } else if (p.mode === 'smoke' || p.mode === 'engineSmoke' || p.mode === 'pipeWhiteSmoke') {
                     p.mesh.scale.addScalar((p.mode === 'pipeWhiteSmoke' ? 2.1 : 1.5) * scaledDt);
                     const startOp = p.mode === 'pipeWhiteSmoke' ? 0.82 : (p.mode === 'engineSmoke' ? 0.65 : 0.35);
                     p.mesh.material.opacity = Math.max(0, startOp * (1 - p.life / p.maxLife));
@@ -6534,7 +7482,7 @@
                 const ae = document.activeElement;
                 if (ae && (ae.tagName === 'INPUT' && ae.type === 'text')) return;
                 // Esc сначала закрывает открытые модальные окна
-                const closable = [settingsOverlay, customizationOverlay, premiumOverlay];
+                const closable = [settingsOverlay, customizationOverlay, premiumOverlay, shopOverlay];
                 for (let i = 0; i < closable.length; i++) {
                     if (!closable[i].classList.contains('hidden')) {
                         closable[i].classList.add('hidden');
@@ -6612,7 +7560,7 @@
 
             if (Object.prototype.hasOwnProperty.call(keys, e.code)) {
                 keys[e.code] = true;
-                if (e.code === 'ArrowLeft' || e.code === 'ArrowRight' || e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'Space') {
+                if (e.code === 'Space') {
                     e.preventDefault();
                 }
 
@@ -6635,7 +7583,6 @@
             if (e.code === 'Digit5') selectMap(4);
             if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
                 e.preventDefault();
-                alignBikeStraightToRoad();
             }
             if (e.code === 'Space') handleSpaceAction();
             if (e.code === 'KeyR') resetBike(false);
@@ -6684,18 +7631,21 @@
                 state.revBurstTarget = Math.round(12500 * pct);
                 state.revBurstTimer = 0.38;
 
-                // Если игрок стоит с зажатым W или набирает скорость, пробел даёт мощный рывок вперёд
-                if (keys.KeyW && state.grounded) {
-                    state.spaceBoostTimer = 0.28;
+                // Подрыв: гонщик отталкивается подвеской и подпрыгивает. На вылете трамплина
+                // подрыв добавляет высоты — так проще успеть сделать трюк.
+                if (state.grounded && state.wheelieAngle < 0.1 && state.spaceBoostTimer <= 0) {
+                    state.spaceBoostTimer = 0.45;
                     const fwdX = Math.sin(state.heading);
                     const fwdZ = Math.cos(state.heading);
-                    const curFwd = state.vx * fwdX + state.vz * fwdZ;
-                    const boosted = Math.min(MAX_SPEED_MPS * 1.15, curFwd + 4.8);
-                    state.vx = fwdX * boosted;
-                    state.vz = fwdZ * boosted;
                     const gY = getSurfaceHeight(state.x, state.z);
+                    const onRamp = isRidingUpRamp(state.z) || getRampLaunchSlope(state.z) > 0.14;
+                    state.vy = Math.max(state.vy, 0) + (onRamp ? 4.2 : 5.2);
+                    state.y = gY + BASE_RIDE_HEIGHT + 0.25;
+                    state.grounded = false;
+                    state.frontComp = 0.16;
+                    state.rearComp = 0.16;
                     for (let i = 0; i < 8; i++) {
-                        spawn3DParticle(state.x - fwdX * 0.65, gY + 0.12, state.z - fwdZ * 0.65, -fwdX * 6, 2.0, -fwdZ * 6, 'dirt');
+                        spawn3DParticle(state.x - fwdX * 0.4, gY + 0.12, state.z - fwdZ * 0.4, -fwdX * 2, 2.6, -fwdZ * 2, 'dirt');
                     }
                 }
             }
@@ -7326,6 +8276,9 @@
         function applyRiderColor(colorHex) {
             if (bikeRig.riderJerseyMat) bikeRig.riderJerseyMat.color.setHex(colorHex);
             if (bikeRig.riderHelmetMat) bikeRig.riderHelmetMat.color.setHex(colorHex);
+            // Штаны — того же цвета, но чуть темнее
+            if (bikeRig.riderPantsMat) bikeRig.riderPantsMat.color.setHex(colorHex).multiplyScalar(0.8);
+            if (typeof tintRiderAvatar === 'function') tintRiderAvatar(colorHex);
         }
 
         function applyBikeColor(colorHex) {
@@ -7426,9 +8379,12 @@
             loadGameProgress();
             syncSettingsUI();
             applyCustomizationColors();
+            applyBikePlateNumber();
             addCoins(0);
             selectMap(0, true);
             resetBike(false);
+            loadGlbBikeModel();
+            loadRiderAvatarModel();
             applyHudSettings();
             requestAnimationFrame(animate);
         };
